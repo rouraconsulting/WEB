@@ -1,0 +1,153 @@
+/* Roura Consulting · web. Lo genera _fuente/build.py: cambia la configuración allí. */
+(function () {
+  "use strict";
+  var CONFIG = __CONFIG__;
+  var lang = document.documentElement.lang === "en" ? "en" : "es";
+  var T = {
+    es: {
+      sending: "Enviando…",
+      ok_contact_h: "Recibido. Gracias.",
+      ok_contact_p: "Te responderemos en un máximo de 2 días laborables desde hola@rouraconsulting.es. Si es urgente, escribe directamente a ese correo.",
+      ok_news_h: "Apuntado.",
+      ok_news_p: "Te escribiremos solo cuando haya algo que de verdad cambie tu trabajo con clientes financieros. Puedes darte de baja en cualquier momento.",
+      mail_h: "Se ha abierto tu correo.",
+      mail_p: "Revisa el mensaje que hemos preparado y pulsa enviar. Si no se ha abierto, escríbenos a hola@rouraconsulting.es.",
+      subj_contact: "Contacto desde la web",
+      subj_news: "Alta en las novedades DORA",
+      labels: { nombre: "Nombre", email: "Email", empresa: "Empresa", cargo: "Cargo", tipo_empresa: "Tipo de empresa", necesidad: "Qué necesitas", plazo: "Plazo", mensaje: "Mensaje", llamada: "Quiere llamada de 30 min", novedades: "Quiere recibir novedades", privacidad: "Acepta la política de privacidad" }
+    },
+    en: {
+      sending: "Sending…",
+      ok_contact_h: "Received. Thank you.",
+      ok_contact_p: "We will reply within 2 working days from hola@rouraconsulting.es. If it is urgent, email that address directly.",
+      ok_news_h: "You're in.",
+      ok_news_p: "We will only write when something actually changes your work with financial clients. You can unsubscribe at any time.",
+      mail_h: "Your email app has opened.",
+      mail_p: "Check the message we prepared and press send. If nothing opened, write to hola@rouraconsulting.es.",
+      subj_contact: "Website enquiry",
+      subj_news: "DORA updates sign-up",
+      labels: { nombre: "Name", email: "Email", empresa: "Company", cargo: "Role", tipo_empresa: "Company type", necesidad: "What you need", plazo: "Deadline", mensaje: "Message", llamada: "Wants a 30-min call", novedades: "Wants updates", privacidad: "Accepts the privacy policy" }
+    }
+  }[lang];
+
+  /* Menú en móvil */
+  var toggle = document.querySelector(".nav-toggle");
+  var nav = document.getElementById("menu");
+  if (toggle && nav) {
+    toggle.addEventListener("click", function () {
+      var open = nav.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    nav.addEventListener("click", function (e) {
+      if (e.target.closest("a")) { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); }
+    });
+  }
+
+  /* Consentimiento de cookies y Google Analytics (solo si se acepta) */
+  var KEY = "rc_consent_v1";
+  var MAX_AGE = 365 * 24 * 3600 * 1000;
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  window.gtag = gtag;
+  gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" });
+  var gaLoaded = false;
+
+  function readConsent() {
+    try {
+      var v = localStorage.getItem(KEY);
+      if (!v) return null;
+      var p = v.split("|");
+      if (Date.now() - (+p[1] || 0) > MAX_AGE) return null;
+      return p[0];
+    } catch (e) { return null; }
+  }
+  function saveConsent(v) { try { localStorage.setItem(KEY, v + "|" + Date.now()); } catch (e) {} }
+  function loadGA() {
+    if (gaLoaded || !CONFIG.ga) return;
+    gaLoaded = true;
+    gtag("consent", "update", { analytics_storage: "granted" });
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CONFIG.ga);
+    document.head.appendChild(s);
+    gtag("js", new Date());
+    gtag("config", CONFIG.ga);
+  }
+  function removeGACookies() {
+    var host = location.hostname.replace(/^www\./, "");
+    document.cookie.split(";").forEach(function (c) {
+      var name = c.split("=")[0].trim();
+      if (name.indexOf("_ga") === 0) {
+        ["", host, "." + host].forEach(function (d) {
+          document.cookie = name + "=; Max-Age=0; path=/" + (d ? "; domain=" + d : "");
+        });
+      }
+    });
+  }
+  var banner = document.getElementById("cookie-banner");
+  function showBanner() { if (banner && CONFIG.ga) banner.hidden = false; }
+  function hideBanner() { if (banner) banner.hidden = true; }
+  var consent = readConsent();
+  if (consent === "granted") loadGA();
+  else if (!consent) showBanner();
+
+  function track(name, params) { if (gaLoaded) gtag("event", name, params || {}); }
+
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest("[data-consent]");
+    if (c) {
+      var v = c.getAttribute("data-consent");
+      saveConsent(v);
+      hideBanner();
+      if (v === "granted") loadGA();
+      else { gtag("consent", "update", { analytics_storage: "denied" }); removeGACookies(); }
+      return;
+    }
+    if (e.target.closest("[data-cookie-settings]")) { e.preventDefault(); if (banner) banner.hidden = false; return; }
+    var t = e.target.closest("[data-track]");
+    if (t) track(t.getAttribute("data-track"), { link_url: t.href || "", page_path: location.pathname });
+  });
+
+  /* Formularios: se guardan en Notion (vía Zapier) o, si aún no hay conexión, abren el correo */
+  var params = new URLSearchParams(location.search);
+  document.querySelectorAll("form[data-form]").forEach(function (form) {
+    var kind = form.getAttribute("data-form");
+    if (params.get("motivo") === "llamada" && form.elements.llamada) form.elements.llamada.checked = true;
+    var start = Date.now();
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (form.elements.website && form.elements.website.value) return;
+      if (Date.now() - start < 2500) return;
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      var data = { tipo: kind, idioma: lang, pagina: location.pathname };
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (!el.name || el.name === "website") return;
+        if (el.type === "checkbox") data[el.name] = el.checked ? "sí" : "no";
+        else if (el.value) data[el.name] = el.value.trim();
+      });
+      var btn = form.querySelector("button[type=submit]");
+      var msg = form.parentNode.querySelector(".form-msg");
+      var okH = kind === "novedades" ? T.ok_news_h : T.ok_contact_h;
+      var okP = kind === "novedades" ? T.ok_news_p : T.ok_contact_p;
+
+      function finish(h, p) {
+        if (msg) { msg.querySelector("h3").textContent = h; msg.querySelector("p").textContent = p; msg.classList.add("show"); }
+        form.hidden = true;
+        if (msg) msg.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      function viaEmail() {
+        var lines = [];
+        Object.keys(T.labels).forEach(function (k) { if (data[k]) lines.push(T.labels[k] + ": " + data[k]); });
+        var subject = (kind === "novedades" ? T.subj_news : T.subj_contact) + (data.empresa ? " · " + data.empresa : "");
+        location.href = "mailto:hola@rouraconsulting.es?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\n"));
+        finish(T.mail_h, T.mail_p);
+      }
+      track("generate_lead", { form_type: kind });
+      if (!CONFIG.endpoint) { viaEmail(); return; }
+      if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = T.sending; }
+      fetch(CONFIG.endpoint, { method: "POST", mode: "no-cors", body: new URLSearchParams(data) })
+        .then(function () { finish(okH, okP); })
+        .catch(function () { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; } viaEmail(); });
+    });
+  });
+})();
