@@ -3,10 +3,11 @@ import { sb, listo, rpc, encargo as cargaEncargo } from './api.js';
 import { VERSION_CONDICIONES, MINUTOS_INACTIVIDAD } from './config.js';
 import * as V from './vistas.js';
 import * as C from './consultor.js';
+import * as G from './global.js';
 if (self !== top) { document.documentElement.textContent = ''; throw new Error('No se permite incrustar el portal.'); }
 if (location.protocol === 'http:' && !['127.0.0.1', 'localhost'].includes(location.hostname)) { location.replace('https://' + location.host + location.pathname); throw new Error('El portal solo funciona con https.'); }
 const app = $('#app');
-export const S = { yo: null, id: null, E: null, comoCliente: false };
+export const S = { yo: null, id: null, E: null, G: null, comoCliente: false };
 export const esCons = () => !!S.yo?.consultor && !S.comoCliente;
 export const miembro = () => S.E?.miembros.find(m => m.email === S.yo.email);
 export const puedeEscribir = () => S.E && !['cerrado', 'archivado'].includes(S.E.e.estado) && (S.yo.consultor || miembro()?.rol !== 'lector');
@@ -62,7 +63,7 @@ async function pideMfa() {
     }, campo('Código de la aplicación', c), enviar(f ? 'Entrar' : 'Activar y entrar')), btn('Salir', salir, 'txt'), f && h('p', { clase: 'ay' }, '¿Has cambiado de móvil? Escribe a hola@rouraconsulting.es y te ayudamos a configurarlo de nuevo.'));
   c.focus();
 }
-export async function salir() { try { await sb.auth.signOut({ scope: 'local' }); } catch {} sessionStorage.clear(); S.yo = S.E = S.id = null; history.replaceState(null, '', location.pathname); pideCorreo(); }
+export async function salir() { try { await sb.auth.signOut({ scope: 'local' }); } catch {} sessionStorage.clear(); S.yo = S.E = S.id = S.G = S.dentro = null; history.replaceState(null, '', location.pathname); pideCorreo(); }
 export async function salirDeTodo() { await sb.auth.signOut({ scope: 'global' }); await salir(); }
 function condiciones(e) {
   const c = casilla('He leído cómo funciona el portal y lo usaré solo para este encargo.', false);
@@ -82,24 +83,27 @@ async function arranca() {
     S.yo = await rpc('entrar'); const n = await nivel();
     if (n.currentLevel !== 'aal2' && (n.nextLevel === 'aal2' || S.yo.consultor || S.yo.encargos.some(e => e.exige_mfa))) return await pideMfa();
     if (!S.yo.consultor && !S.yo.encargos.length) return marco('Todavía no tienes encargos', h('p', {}, 'Tu correo no tiene ningún encargo activo. Escríbenos a hola@rouraconsulting.es.'), btn('Salir', salir, 'sec'));
-    await pinta();
+    S.dentro = true; await pinta();
   } catch (e) { console.warn(e); if (/JWT|401|sin_sesion|sin_permiso/i.test(e.message || '')) return salir(); marco('No se ha podido abrir', h('p', {}, textoError(e)), btn('Volver a intentar', arranca), btn('Salir', salir, 'txt')); }
 }
 
 // ---------- navegación
 const PARTES = [['inicio', 'Inicio', V.inicio], ['cuestionarios', 'Cuestionarios', V.cuestionarios], ['documentos', 'Documentos', V.documentos], ['entregables', 'Entregables', V.entregables], ['plan', 'Plan de acción', V.plan], ['peticiones', 'Peticiones de tu cliente', V.peticiones], ['mensajes', 'Mensajes', V.mensajes], ['calendario', 'Calendario', V.calendario], ['equipo', 'Equipo y seguridad', V.equipo]];
 const INT = [['analisis', 'Análisis', C.analisis], ['interno', 'Notas, horas y archivos', C.interno], ['ajustes', 'Ajustes y cierre', C.ajustes]];
+const GEN = { cli: [['resumen', 'Resumen', G.resumen], ['bancos', 'Bancos y aseguradoras', G.bancos], ['historial', 'Entregables e historial', G.historial], ['agenda', 'Agenda', G.agenda]],
+  rc: [['panel', 'Encargos', () => G.panel(C.nuevo)], ['clientes', 'Clientes', id => G.clientes(id, C.nuevo)], ['bancos', 'Bancos y aseguradoras', G.bancos], ['historial', 'Entregables e historial', G.historial], ['agenda', 'Agenda', G.agenda], ['negocio', 'Negocio', G.negocio]] };
 let turno = 0;
-export async function recarga() { if (!S.id) return pinta(); S.E = await cargaEncargo(S.id, S.yo.consultor); await pinta(true); }
+export async function recarga() { if (!S.id) return pinta(true); S.E = await cargaEncargo(S.id, S.yo.consultor); await pinta(true); }
 export async function pinta(sinCargar) {
   const t = ++turno; if (!S.yo) return arranca();
   const [id, parte = 'inicio', ...resto] = location.hash.slice(1).split('/').map(decodeURIComponent);
   try {
-    if (!id) {
-      S.id = S.E = null;
-      if (S.yo.consultor) { S.comoCliente = false; const v = await C.panel(); if (t === turno) cascaron(null, v); return; }
-      if (S.yo.encargos.length === 1) return void history.replaceState(null, '', '#' + S.yo.encargos[0].id), pinta();
-      return cascaron(null, h('div', {}, h('h1', {}, 'Tus encargos'), h('div', { clase: 'lista' }, S.yo.encargos.map(e => h('a', { clase: 'fila', href: '#' + e.id }, h('b', {}, e.ref), h('span', {}, e.cliente)))))); }
+    const gen = S.yo.consultor ? GEN.rc : GEN.cli;
+    if (!id && !S.yo.consultor && S.yo.encargos.length === 1) return void history.replaceState(null, '', '#' + S.yo.encargos[0].id), pinta();
+    const g = !id ? gen[0] : gen.find(x => x[0] === id);
+    if (g) {
+      S.id = S.E = null; S.comoCliente = false; await G.carga(); if (t !== turno) return; const y = sinCargar ? scrollY : 0, v = await g[2](...(id ? [parte === 'inicio' ? undefined : parte, ...resto] : [])); if (t !== turno) return;
+      cascaron(g[0], v, gen, true); scrollTo(0, y); if (!sinCargar) $('main h1')?.focus?.(); return; }
     const mio = S.yo.encargos.find(e => e.id === id);
     if (!S.yo.consultor) { if (!mio) return ir(''); if (!mio.acepto) return condiciones(mio); }
     if (S.id !== id || !S.E || !sinCargar) { const E = await cargaEncargo(id, S.yo.consultor); if (t !== turno) return; S.E = E; S.id = id; if (!S.yo.consultor) { S.visto ||= {}; S.visto[id] ??= miembro()?.visto_en || '1970'; } }
@@ -108,14 +112,14 @@ export async function pinta(sinCargar) {
     if (!sinCargar) $('main h1')?.focus?.();
   } catch (e) { console.warn(e); if (t !== turno) return; if (/JWT|401/i.test(e.message || '')) return salir(); cascaron(null, nada('No se ha podido abrir', textoError(e), btn('Volver', () => ir('')))); }
 }
-function cascaron(parte, vista, partes) {
+function cascaron(parte, vista, partes, general) {
   const E = S.E, cu = E ? V.cuentas() : {};
   const cab = h('header', { clase: 'cab' }, h('a', { href: '#', clase: 'marca', 'aria-label': 'Inicio del portal' }, h('img', { src: '/assets/img/roura-consulting-horizontal-inverso.svg', alt: 'Roura Consulting', width: 140, height: 26 })),
     E && h('div', { clase: 'enc' }, h('b', {}, E.e.ref), h('span', {}, E.e.cliente)),
     h('div', { clase: 'der' }, E && S.yo.consultor && btn(S.comoCliente ? 'Volver a mi vista' : 'Ver como cliente', () => { S.comoCliente = !S.comoCliente; ir(S.id); pinta(true); }, 'claro'),
-      (S.yo.consultor || S.yo.encargos.length > 1) && E && h('a', { href: '#', clase: 'b claro' }, 'Todos los encargos'), btn('Salir', salir, 'claro')));
-  const nav = partes && h('nav', { 'aria-label': 'Secciones del encargo' }, partes.map(([k, t], i) => [i === PARTES.length && h('span', { clase: 'sep' }, 'Solo Roura Consulting'),
-    h('a', { href: `#${S.id}/${k}`, 'aria-current': k === parte ? 'page' : null }, h('span', {}, t), cu[k] ? h('span', { clase: 'num', 'aria-label': cu[k] + ' pendientes' }, cu[k]) : null)]));
+      E && h('a', { href: S.yo.consultor ? '#' : '#resumen', clase: 'b claro' }, 'Vista general'), btn('Salir', salir, 'claro')));
+  const nav = partes && h('nav', { 'aria-label': general ? 'Vista general' : 'Secciones del encargo' }, partes.map(([k, t], i) => [!general && i === PARTES.length && h('span', { clase: 'sep' }, 'Solo Roura Consulting'),
+    h('a', { href: general ? '#' + (k === 'panel' ? '' : k) : `#${S.id}/${k}`, 'aria-current': k === parte ? 'page' : null }, h('span', {}, t), cu[k] ? h('span', { clase: 'num', 'aria-label': cu[k] + ' pendientes' }, cu[k]) : null)]));
   vacia(app, h('a', { href: '#contenido', clase: 'salta', onclick: ev => { ev.preventDefault(); $('#contenido').focus(); } }, 'Saltar al contenido'), cab, S.comoCliente && h('p', { clase: 'modo' }, 'Estás viendo el encargo como lo ve el cliente.'), h('div', { clase: 'cuerpo' + (nav ? '' : ' solo') }, nav, h('main', { id: 'contenido', tabindex: -1 }, vista)));
   document.title = (E ? E.e.ref + ' · ' : '') + 'Portal de clientes · Roura Consulting';
   const act = $('nav [aria-current]'); if (act && innerWidth < 900) act.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -131,7 +135,7 @@ setInterval(() => {
 }, 15000);
 const ocupado = () => $('dialog[open]') || document.activeElement?.matches('input,textarea,select') || V.rellenando();
 let fresco = Date.now();
-const refresca = () => { if (S.yo && S.id && !document.hidden && !ocupado() && Date.now() - fresco > 45000) { fresco = Date.now(); recarga().catch(() => {}); } };
-setInterval(refresca, 60000); addEventListener('visibilitychange', refresca); addEventListener('hashchange', () => V.guardaPendiente().finally(() => pinta()));
+const refresca = () => { if (S.yo && !document.hidden && !ocupado() && !$('.puerta') && Date.now() - fresco > 45000) { fresco = Date.now(); recarga().catch(() => {}); } };
+setInterval(refresca, 60000); addEventListener('visibilitychange', refresca); addEventListener('hashchange', () => S.dentro && V.guardaPendiente().finally(() => pinta()));
 addEventListener('beforeunload', e => { if (V.sinGuardar()) e.preventDefault(); });
 if (!listo || !window.supabase) marco('Portal en preparación', h('p', {}, 'Estará disponible en breve. Escríbenos a hola@rouraconsulting.es.')); else arranca();

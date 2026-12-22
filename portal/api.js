@@ -27,13 +27,19 @@ export async function baja(a) {
 }
 export async function elimina(a) { const ruta = await rpc('retirar_archivo', { p_archivo: a.id }); await lim(sb.storage.from('encargos').remove([ruta])); }
 export async function vaciaAlmacen(encargo, archivos) { const r = archivos.map(a => a.ruta); for (let i = 0; i < r.length; i += 100) await lim(sb.storage.from('encargos').remove(r.slice(i, i + 100))); }
-const TABLAS = ['encargos', 'miembros', 'formularios', 'solicitudes', 'archivos', 'acciones', 'peticiones', 'hitos', 'mensajes', 'actividad', 'horas'];
+const TABLAS = ['encargos', 'miembros', 'formularios', 'solicitudes', 'archivos', 'acciones', 'peticiones', 'hitos', 'mensajes', 'actividad', 'horas', 'envios', 'encargo_entidades'];
 export async function encargo(id, consultor) {
-  const E = {}, t = consultor ? TABLAS.concat('notas') : TABLAS;
-  const orden = { encargos: null, miembros: 'creado_en', formularios: 'orden', solicitudes: 'orden', archivos: 'creado_en', acciones: 'orden', peticiones: 'creado_en', hitos: 'orden', mensajes: 'en', horas: 'fecha', notas: 'en' };
+  const E = {}, t = consultor ? TABLAS.concat('notas', 'gestion') : TABLAS;
+  const orden = { encargos: null, miembros: 'creado_en', formularios: 'orden', solicitudes: 'orden', archivos: 'creado_en', acciones: 'orden', peticiones: 'creado_en', hitos: 'orden', mensajes: 'en', horas: 'fecha', notas: 'en', envios: 'enviado_en' };
   await Promise.all(t.map(async n => { E[n] = await lee(n, q => { q = q.eq(n === 'encargos' ? 'id' : 'encargo_id', id); return n === 'actividad' ? q.order('en', { ascending: false }).limit(200) : orden[n] ? q.order(orden[n]) : q; }); }));
   if (!E.encargos[0]) throw new Error('sin_permiso');
   const fs = E.formularios.map(f => f.id), as = E.archivos.map(a => a.id);
-  [E.respuestas, E.entregas, E.aprobaciones] = await Promise.all([Promise.all(fs.map(f => lee('respuestas', q => q.eq('formulario_id', f)))).then(x => x.flat()), fs.length ? lee('entregas', q => q.in('formulario_id', fs).order('en')) : [], as.length ? lee('aprobaciones', q => q.in('archivo_id', as).order('en')) : []]);
-  E.e = E.encargos[0]; E.R = {}; for (const r of E.respuestas) (E.R[r.formulario_id] ||= {})[r.pregunta] = r; return E;
+  [E.entidades, E.marcas, E.respuestas, E.entregas, E.aprobaciones] = await Promise.all([lee('entidades', q => q.eq('empresa_id', E.encargos[0].empresa_id).order('nombre')), fs.length ? lee('marcas', q => q.in('formulario_id', fs)) : [], Promise.all(fs.map(f => lee('respuestas', q => q.eq('formulario_id', f)))).then(x => x.flat()), fs.length ? lee('entregas', q => q.in('formulario_id', fs).order('en')) : [], as.length ? lee('aprobaciones', q => q.in('archivo_id', as).order('en')) : []]);
+  E.e = E.encargos[0]; E.ent = Object.fromEntries(E.entidades.map(x => [x.id, x])); E.bancos = E.encargo_entidades.map(x => E.ent[x.entidad_id]).filter(Boolean); E.M = {}; for (const m of E.marcas) (E.M[m.formulario_id] ||= {})[m.pregunta] = m; E.R = {}; for (const r of E.respuestas) (E.R[r.formulario_id] ||= {})[r.pregunta] = r; return E;
+}
+
+// Copia un archivo de otro encargo de la misma empresa: pasa por las mismas reglas que una subida nueva.
+export async function reutiliza(a, encargo, x) {
+  const { signedUrl } = await lim(sb.storage.from('encargos').createSignedUrl(a.ruta, 60)), r = await fetch(signedUrl); if (!r.ok) throw new Error('no_llego');
+  return sube(encargo, 'cliente', new File([await r.blob()], a.nombre), x);
 }

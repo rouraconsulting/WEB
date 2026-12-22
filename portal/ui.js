@@ -28,10 +28,11 @@ const ERR = {
   tipo_no_admitido: 'Ese tipo de archivo no se admite. Usa PDF, Office, CSV, texto, imagen o ZIP.', demasiado_largo: 'El texto es demasiado largo (máximo 4.000 caracteres).', demasiados_archivos: 'Has llegado al límite de archivos de hoy. Escríbenos si necesitas más.',
   sin_espacio: 'El encargo ha llegado al límite de 2 GB. Escríbenos.', solicitud_cerrada: 'Ese documento ya está dado por bueno.', no_llego: 'El archivo no llegó a guardarse. Vuelve a subirlo.', conflicto_bnp: 'No podemos dar acceso a personas del grupo BNP Paribas por conflicto de interés.',
   es_consultor: 'Ese correo es de Roura Consulting.', ya_existe: 'Esa persona ya tiene acceso.', demasiadas_personas: 'Como máximo, 12 personas por encargo.', faltan_comprobaciones: 'Faltan comprobaciones por confirmar.', falta_comentario: 'Explica qué hay que cambiar.',
+  entidad_repetida: 'Ese banco ya está en la lista.', entidad_con_historial: 'Tiene envíos registrados. Márcalo como «Ya no es cliente» en lugar de eliminarlo.', conflicto_bnp_entidad: 'Es del grupo BNP Paribas: hay conflicto de interés y no se puede dar de alta.', fechas_no_validas: 'Revisa las fechas: el envío no puede ser futuro ni la respuesta anterior al envío.',
   quedan_archivos: 'Quedan archivos por borrar. Vuelve a intentarlo.', preguntas_no_validas: 'No he podido leer las preguntas.', no_procede: 'Eso no se puede hacer en el estado actual.', demasiados_mensajes: 'Demasiados mensajes seguidos. Espera unos minutos.', no_existe: 'No se ha encontrado. Recarga la página.' };
 export function textoError(e) {
   const m = String(e?.message || e || '');
-  for (const k in ERR) if (m.includes(k)) return ERR[k];
+  const k = Object.keys(ERR).filter(k => m.includes(k)).sort((a, b) => b.length - a.length)[0]; if (k) return ERR[k];
   if (/row-level security|permission denied|42501/.test(m)) return ERR.sin_permiso;
   if (/fetch|network|Load failed/i.test(m)) return 'No hay conexión. Lo que ya estaba guardado sigue guardado; vuelve a intentarlo.';
   if (/JWT|session|401/i.test(m)) return 'Tu sesión ha caducado. Vuelve a entrar.';
