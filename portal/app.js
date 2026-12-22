@@ -4,6 +4,7 @@ import { VERSION_CONDICIONES, MINUTOS_INACTIVIDAD } from './config.js';
 import * as V from './vistas.js';
 import * as C from './consultor.js';
 if (self !== top) { document.documentElement.textContent = ''; throw new Error('No se permite incrustar el portal.'); }
+if (location.protocol === 'http:' && !['127.0.0.1', 'localhost'].includes(location.hostname)) { location.replace('https://' + location.host + location.pathname); throw new Error('El portal solo funciona con https.'); }
 const app = $('#app');
 export const S = { yo: null, id: null, E: null, comoCliente: false };
 export const esCons = () => !!S.yo?.consultor && !S.comoCliente;
