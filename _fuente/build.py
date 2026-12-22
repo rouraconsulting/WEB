@@ -19,7 +19,7 @@ SITE = "https://rouraconsulting.es"
 EMAIL = "hola@rouraconsulting.es"
 LINKEDIN = "https://www.linkedin.com/company/rouraconsulting"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TODAY = datetime.date(2026, 12, 21)
+TODAY = datetime.date(2026, 12, 22)
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 def fecha_es(iso):
@@ -53,15 +53,15 @@ def head(title, desc, path, lang="es", og_title=None, jsonld=None, noindex=False
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
-{alt}{robots}<link rel="preload" href="/assets/fonts/Newsreader-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/InstrumentSans-VF.woff2" as="font" type="font/woff2" crossorigin>
+{alt}{robots}<link rel="preload" href="/assets/fonts/Archivo-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/Geist-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css?v={TODAY.isoformat()}">
 <link rel="icon" href="/assets/img/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Blog de Roura Consulting" href="/blog/feed.xml">
-<meta name="theme-color" content="#15171A">
+<meta name="theme-color" content="#0B0C2A">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Roura Consulting">
 <meta property="og:title" content="{esc(og_title or title)}">
@@ -99,7 +99,7 @@ def header(active="", lang="es", lang_href=None):
         label = "Menú"
     return f"""<header class="top">
  <div class="wrap">
-  <a class="brand" href="{home}" aria-label="Roura Consulting"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="214" height="30"></a>
+  <a class="brand" href="{home}" aria-label="Roura Consulting"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="161" height="30"></a>
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu"><span class="sr">{label}</span><span></span><span></span><span></span></button>
   <nav class="nav" id="menu" aria-label="{'Main' if lang == 'en' else 'Principal'}">{links}</nav>
  </div>
@@ -125,7 +125,7 @@ def footer(lang="es"):
 <footer>
  <div class="wrap">
   <div class="grid">
-   <div><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="186" height="26"><p class="tagline">On the supplier’s side.</p><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
+   <div><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="140" height="26"><p class="tagline">On the supplier’s side.</p><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
    <div><h4>Services</h4><ul><li><a href="#services">DORA Diagnostic</a></li><li><a href="#services">Questionnaire kit</a></li><li><a href="#services">Fractional GRC</a></li></ul></div>
    <div><h4>Resources</h4><ul><li><a href="/en/dora-article-30-checklist-suppliers.pdf" data-track="download_checklist">Article 30 checklist</a></li><li><a href="/blog/">Blog (Spanish)</a></li></ul></div>
    <div><h4>Company</h4><ul><li><a href="/">Español</a></li><li><a href="#contact">Contact</a></li></ul></div>
@@ -141,7 +141,7 @@ def footer(lang="es"):
 <footer>
  <div class="wrap">
   <div class="grid">
-   <div><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="186" height="26"><p class="tagline">Del lado del proveedor.</p><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
+   <div><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="140" height="26"><p class="tagline">Del lado del proveedor.</p><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
    <div><h4>Servicios</h4><ul><li><a href="/servicios/#diagnostico">Diagnóstico DORA</a></li><li><a href="/servicios/#kit">Kit de cuestionarios</a></li><li><a href="/servicios/#anexo">Apoyo en el anexo DORA</a></li><li><a href="/servicios/#grc">GRC a tiempo parcial</a></li></ul></div>
    <div><h4>Recursos</h4><ul><li><a href="/blog/">Blog</a></li><li><a href="/checklist-art-30/">Checklist del art. 30</a></li><li><a href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Informe de muestra</a></li><li><a href="/checklist-art-30/#novedades">Novedades por email</a></li></ul></div>
    <div><h4>Roura Consulting</h4><ul><li><a href="/sobre/">Nosotros</a></li><li><a href="/contacto/">Contacto</a></li><li><a href="/en/" hreflang="en">English</a></li></ul></div>
@@ -257,8 +257,9 @@ def home():
    </div>
    <p class="trust">Diagnóstico en 2–3 semanas · Precio cerrado desde 2.900 € · Castellano, catalán e inglés</p>
   </div>
-  {MATRIZ}
+  <div class="hero-art"><div class="panel" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>{MATRIZ}</div>
  </div>
+ <div class="wrap"><div class="covers"><span class="k">Lo que cubrimos</span><span>Art. 28 · riesgo de terceros TIC</span><span>Art. 30 · cláusulas del contrato</span><span>Registro de información</span><span>Subcontratación</span></div></div>
 </section>
 
 <section>
@@ -765,7 +766,7 @@ def english():
    <div class="cta"><a class="btn btn-primary" href="{booking('en')}" data-track="click_booking">Book a 30-min call</a><a class="btn btn-ghost" href="#checklist">Get the Article 30 checklist</a></div>
    <p class="trust">Diagnostic in 2–3 weeks · Fixed price from €2,900 · English, Spanish and Catalan</p>
   </div>
-  <div class="card-q" aria-label="Sample gap matrix">
+  <div class="hero-art"><div class="panel" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div><div class="card-q" aria-label="Sample gap matrix">
    <p class="title">Sample gap matrix</p>
    <div class="row"><span>Service description and subcontracting</span><span class="pill ok">Covered</span></div>
    <div class="row"><span>Data and service locations</span><span class="pill ok">Covered</span></div>
@@ -773,8 +774,9 @@ def english():
    <div class="row"><span>Tested contingency plans</span><span class="pill mid">Partial</span></div>
    <div class="row"><span>Access, inspection and audit rights</span><span class="pill no">Missing</span></div>
    <div class="row"><span>Exit strategy and transition</span><span class="pill no">Missing</span></div>
-  </div>
+  </div></div>
  </div>
+ <div class="wrap"><div class="covers"><span class="k">What we cover</span><span>Art. 28 · ICT third-party risk</span><span>Art. 30 · contract clauses</span><span>Register of information</span><span>Subcontracting</span></div></div>
 </section>
 <section>
  <div class="wrap">
@@ -921,7 +923,7 @@ def legales():
 <tr><td class="n">_ga_7KHDB3LSTW</td><td>Google Analytics</td><td>Mantener el estado de la sesión de analítica.</td><td>2 años</td></tr>
 </tbody></table></div>
 <p style="margin-top:1em">Además, la web guarda en tu navegador (almacenamiento local, no es una cookie) tu decisión sobre las cookies durante 12 meses, para no volver a preguntarte. Es necesario para que el aviso funcione y no se usa para nada más.</p>
-<h2>¿Cómo cambio de opinión?</h2><p>Pulsa <button class="linkbtn" type="button" data-cookie-settings style="color:var(--granate);text-decoration:underline">Configurar cookies</button> (también al pie de todas las páginas) y elige de nuevo. Si las rechazas después de haberlas aceptado, borramos las cookies de Google Analytics de este sitio. También puedes borrarlas o bloquearlas desde la configuración de tu navegador.</p>
+<h2>¿Cómo cambio de opinión?</h2><p>Pulsa <button class="linkbtn" type="button" data-cookie-settings style="color:var(--l);text-decoration:underline">Configurar cookies</button> (también al pie de todas las páginas) y elige de nuevo. Si las rechazas después de haberlas aceptado, borramos las cookies de Google Analytics de este sitio. También puedes borrarlas o bloquearlas desde la configuración de tu navegador.</p>
 <h2>Más información</h2><p>Google Analytics lo presta Google Ireland Limited. Puedes consultar cómo trata Google los datos en <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com</a>. Para todo lo demás, consulta nuestra <a href="/privacidad.html">política de privacidad</a>.</p>""")
 
 # ---------------------------------------------------------------- otros
