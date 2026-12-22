@@ -1,12 +1,21 @@
 import { h, pon, vacia, $, btn, campo, entrada, aviso, hacer, textoError, nada, casilla, ventana } from './ui.js';
 import { sb, listo, rpc, encargo as cargaEncargo } from './api.js';
-import { VERSION_CONDICIONES, MINUTOS_INACTIVIDAD } from './config.js';
+import { VERSION_CONDICIONES, MINUTOS_INACTIVIDAD, URL_API, CLAVE_PUBLICA } from './config.js';
 import * as V from './vistas.js';
 import * as C from './consultor.js';
 import * as G from './global.js';
 if (self !== top) { document.documentElement.textContent = ''; throw new Error('No se permite incrustar el portal.'); }
 if (location.protocol === 'http:' && !['127.0.0.1', 'localhost'].includes(location.hostname)) { location.replace('https://' + location.host + location.pathname); throw new Error('El portal solo funciona con https.'); }
 const app = $('#app');
+// Aquí se entra con código. Si alguien llega con un enlace de acceso, se borra de la dirección y se anula esa sesión.
+let conEnlace = false;
+function limpiaEnlace() {
+  const p = new URLSearchParams(location.hash.slice(1)), t = p.get('access_token'); if (!t && !p.has('error_code') && !p.has('error_description')) return false;
+  conEnlace = true; history.replaceState(null, '', location.pathname);
+  if (t) fetch(URL_API + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE_PUBLICA, Authorization: 'Bearer ' + t } }).catch(() => {});
+  return true;
+}
+limpiaEnlace();
 export const S = { yo: null, id: null, E: null, G: null, comoCliente: false };
 export const esCons = () => !!S.yo?.consultor && !S.comoCliente;
 export const miembro = () => S.E?.miembros.find(m => m.email === S.yo.email);
@@ -20,7 +29,7 @@ function forma(f, ...x) { const e = h('form', { novalidate: true, onsubmit: ev =
 const enviar = t => h('button', { type: 'submit', clase: 'b' }, t);
 function pideCorreo() {
   const c = entrada({ type: 'email', autocomplete: 'email', required: true, inputmode: 'email' });
-  marco('Portal de clientes', h('p', {}, 'Entra con el correo que nos diste. Te enviaremos un código de un solo uso; no hay contraseñas.'),
+  marco('Portal de clientes', conEnlace && h('p', { clase: 'nota', role: 'status' }, 'Los enlaces del correo no sirven para entrar: aquí se entra con un código. Pide uno nuevo.'), h('p', {}, 'Entra con el correo que nos diste. Te enviaremos un código de un solo uso; no hay contraseñas.'),
     forma(async b => {
       const m = c.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(m)) return aviso('Escribe un correo válido.', true);
       b.disabled = true; const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } }); b.disabled = false;
@@ -136,6 +145,6 @@ setInterval(() => {
 const ocupado = () => $('dialog[open]') || document.activeElement?.matches('input,textarea,select') || V.rellenando();
 let fresco = Date.now();
 const refresca = () => { if (S.yo && !document.hidden && !ocupado() && !$('.puerta') && Date.now() - fresco > 45000) { fresco = Date.now(); recarga().catch(() => {}); } };
-setInterval(refresca, 60000); addEventListener('visibilitychange', refresca); addEventListener('hashchange', () => S.dentro && V.guardaPendiente().finally(() => pinta()));
+setInterval(refresca, 60000); addEventListener('visibilitychange', refresca); addEventListener('hashchange', () => { if (limpiaEnlace()) { if (!S.dentro) pideCorreo(); return; } if (S.dentro) V.guardaPendiente().finally(() => pinta()); });
 addEventListener('beforeunload', e => { if (V.sinGuardar()) e.preventDefault(); });
 if (!listo || !window.supabase) marco('Portal en preparación', h('p', {}, 'Estará disponible en breve. Escríbenos a hola@rouraconsulting.es.')); else arranca();
