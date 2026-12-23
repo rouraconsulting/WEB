@@ -3,10 +3,10 @@
    Tipografía: Schibsted Grotesk (titulares e interfaz), Source Serif 4 (lectura), Archivo estrecha (cifras).
    Color: identidad Ultramar. Esquinas rectas, filetes finos, nada de degradados. */
 
-@font-face{font-family:"Schibsted";src:url(fonts/SchibstedGrotesk-VF.woff2) format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
-@font-face{font-family:"Source Serif";src:url(fonts/SourceSerif4-VF.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
-@font-face{font-family:"Source Serif";src:url(fonts/SourceSerif4-Italic-VF.woff2) format("woff2");font-weight:400 600;font-style:italic;font-display:swap}
-@font-face{font-family:"Archivo Cifras";src:url(fonts/Archivo-VF.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
+@font-face{font-family:"Schibsted";src:url(fonts/SchibstedGrotesk-VF.woff2?v=2) format("woff2");font-weight:400 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Source Serif";src:url(fonts/SourceSerif4-VF.woff2?v=2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Source Serif";src:url(fonts/SourceSerif4-Italic-VF.woff2?v=2) format("woff2");font-weight:400 600;font-style:italic;font-display:swap}
+@font-face{font-family:"Archivo Cifras";src:url(fonts/Archivo-VF.woff2?v=2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
 
 :root{
   --u:#2F33FF; --u2:#2226D9; --t:#0B0C2A; --t2:#17193F; --t3:#24264A;

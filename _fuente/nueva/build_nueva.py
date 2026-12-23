@@ -24,7 +24,7 @@ if not BASE.endswith("/"):
     BASE += "/"
 PREVIEW = BASE != "/"
 OUT = os.path.join(ROOT, BASE.strip("/")) if PREVIEW else ROOT
-VER = "2026-12-23"
+VER = "2026-12-23-2"
 A = BASE + "assets/rc/"
 SITE, EMAIL, LINKEDIN = B.SITE, B.EMAIL, B.LINKEDIN
 esc = html.escape
@@ -153,8 +153,8 @@ def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="webs
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{canonical}">
 {alt}{robots}<script>document.documentElement.classList.add("js")</script>
-<link rel="preload" href="{A}fonts/SchibstedGrotesk-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{A}fonts/SourceSerif4-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{A}fonts/SchibstedGrotesk-VF.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{A}fonts/SourceSerif4-VF.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{A}rc.css?v={VER}">
 <link rel="icon" href="/assets/img/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
