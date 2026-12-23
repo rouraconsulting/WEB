@@ -231,8 +231,7 @@ ORG = {"@context": "https://schema.org", "@type": "ProfessionalService", "@id": 
        "url": SITE + "/", "email": EMAIL, "logo": SITE + "/assets/img/icon-512.png", "image": SITE + "/assets/img/og-image.png",
        "areaServed": ["ES", "EU"], "knowsLanguage": ["es", "ca", "en"], "sameAs": [LINKEDIN],
        "founder": {"@type": "Person", "name": "Josep Roura Fernández"},
-       "address": {"@type": "PostalAddress", "addressLocality": "Madrid", "addressCountry": "ES"},
-       "priceRange": "750 €–4.400 €"}
+       "address": {"@type": "PostalAddress", "addressLocality": "Madrid", "addressCountry": "ES"}}
 
 # ---------------------------------------------------------------- portada
 def home():
@@ -255,7 +254,7 @@ def home():
     <a class="btn btn-primary" href="{booking()}" data-track="click_booking">Reserva una llamada de 30 min</a>
     <a class="btn btn-ghost" href="/checklist-art-30/">Descarga la checklist del art. 30</a>
    </div>
-   <p class="trust">Diagnóstico en 2–3 semanas · Precio cerrado desde 2.900 € · Castellano, catalán e inglés</p>
+   <p class="trust">Diagnóstico en 2–3 semanas · Precio cerrado en la propuesta · Castellano, catalán e inglés</p>
   </div>
   <div class="hero-art"><div class="panel" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>{MATRIZ}</div>
  </div>
@@ -284,26 +283,23 @@ def home():
     <span class="tag">El primer paso</span>
     <h3>Diagnóstico DORA</h3>
     <p>Sabes exactamente qué te va a pedir tu cliente, qué te falta y qué hacer primero.</p>
-    <p class="price">2.900 € <small>sin IVA</small></p>
     <ul class="ticks"><li>Revisión de tus contratos frente al art. 30</li><li>Cuestionario mapeado a DORA e ISO 27001</li><li>Matriz de brechas priorizada</li><li>Informe y plan de acción a 90 días</li></ul>
     <p class="meta">2–3 semanas · 4–6 h de tu equipo</p>
    </div>
    <div class="box">
     <h3>Kit de cuestionarios y evidencias</h3>
     <p>Responde una vez y reutilízalo con el siguiente banco.</p>
-    <p class="price">1.900 € <small>sin IVA</small></p>
     <ul class="ticks"><li>Biblioteca de respuestas adaptada</li><li>Políticas mínimas: seguridad, continuidad, incidentes, subcontratación y salida</li><li>Índice de evidencias</li><li>Ficha de datos para el registro de tu cliente</li></ul>
-    <p class="meta">2–3 semanas · Pack con el diagnóstico: 4.400 €</p>
+    <p class="meta">2–3 semanas · También en pack con el diagnóstico</p>
    </div>
    <div class="box">
     <h3>GRC a tiempo parcial</h3>
     <p>Tu responsable externo de riesgo de terceros, sin contratar a nadie.</p>
-    <p class="price">750 € <small>/ mes, sin IVA</small></p>
     <ul class="ticks"><li>Cuestionarios y peticiones nuevas</li><li>Evidencias siempre al día</li><li>Acompañamiento en auditorías de tus clientes</li><li>Informe trimestral para dirección</li></ul>
     <p class="meta">Mínimo 6 meses · hasta 10 h al mes</p>
    </div>
   </div>
-  <p class="note"><b>Diagnóstico ampliado DORA + ISO 27001 (3.900 €):</b> el diagnóstico más el contraste con el Anexo A de ISO/IEC 27001:2022 y una hoja de ruta hacia la certificación. <b>Apoyo en el anexo DORA (950 €):</b> revisión operativa de las cláusulas y contrapropuestas viables. La redacción legal la hace un abogado aliado, que factura aparte.</p>
+  <p class="note"><b>Diagnóstico ampliado DORA + ISO 27001:</b> el diagnóstico más el contraste con el Anexo A de ISO/IEC 27001:2022 y una hoja de ruta hacia la certificación. <b>Apoyo en el anexo DORA:</b> revisión operativa de las cláusulas y contrapropuestas viables. La redacción legal la hace un abogado aliado, que factura aparte.</p>
  </div>
 </section>
 
@@ -409,31 +405,31 @@ def home():
 
 # ---------------------------------------------------------------- servicios
 SERVICIOS = [
-    {"id": "diagnostico", "tag": "El primer paso", "name": "Diagnóstico DORA para proveedores", "price": "2.900 €", "unit": "sin IVA",
+    {"id": "diagnostico", "tag": "El primer paso", "name": "Diagnóstico DORA para proveedores",
      "pitch": "Sabes exactamente qué te va a pedir tu cliente, qué te falta y qué hacer primero.",
      "para": "Te ha llegado un cuestionario o un anexo DORA, renuevas contrato con una entidad financiera o quieres entrar en su panel de proveedores.",
      "incluye": ["Revisión de tus contratos frente al art. 30 de DORA", "Dos entrevistas con tu equipo (dirección y técnico)", "Nuestro cuestionario propio, mapeado a DORA e ISO 27001", "Matriz de brechas priorizada por impacto en tu cliente", "Informe ejecutivo y plan de acción a 90 días", "Sesión de cierre y revisión a los 30 días"],
      "plazo": "2–3 semanas", "equipo": "4–6 horas de tu equipo",
      "nota": "Si tienes ISO 27001 o SOC 2, partimos de ahí y nos centramos en lo que DORA pide además."},
-    {"id": "ampliado", "tag": "Si buscas ISO 27001", "name": "Diagnóstico ampliado DORA + ISO 27001", "price": "3.900 €", "unit": "sin IVA",
+    {"id": "ampliado", "tag": "Si buscas ISO 27001", "name": "Diagnóstico ampliado DORA + ISO 27001",
      "pitch": "El diagnóstico DORA más tu punto de partida hacia ISO 27001, en un solo trabajo.",
      "para": "Quieres certificarte en ISO 27001 en los próximos meses, o tus clientes empiezan a pedirlo además de DORA.",
      "incluye": ["Todo lo del Diagnóstico DORA", "Contraste con los controles del Anexo A de ISO/IEC 27001:2022", "Hoja de ruta hacia la certificación, con prioridades compartidas con DORA"],
      "plazo": "Se concreta en la propuesta (en 48 horas)", "equipo": "Algo más que el Diagnóstico DORA: se concreta en la propuesta",
      "nota": "No certificamos: eso lo hace una entidad de certificación acreditada. Te dejamos preparado para ir a por ella."},
-    {"id": "kit", "tag": "Reutilizable", "name": "Kit de cuestionarios y evidencias", "price": "1.900 €", "unit": "sin IVA",
+    {"id": "kit", "tag": "Reutilizable", "name": "Kit de cuestionarios y evidencias",
      "pitch": "Responde una vez y reutilízalo con el siguiente banco.",
      "para": "Recibes cuestionarios parecidos de varios clientes y cada vez empiezas de cero.",
      "incluye": ["Biblioteca de respuestas adaptada a tu servicio", "Políticas mínimas: seguridad, continuidad, incidentes, subcontratación y salida", "Índice de evidencias: qué documento demuestra cada respuesta", "Ficha de datos para el registro de información de tus clientes"],
      "plazo": "2–3 semanas", "equipo": "Se concreta en la propuesta",
-     "nota": "Pack Proveedor Listo (diagnóstico + kit): 4.400 € sin IVA."},
-    {"id": "anexo", "tag": "Negociación", "name": "Apoyo en el anexo DORA", "price": "950 €", "unit": "sin IVA",
+     "nota": "Pack Proveedor Listo: diagnóstico y kit juntos, con alcance y precio cerrados en la propuesta."},
+    {"id": "anexo", "tag": "Negociación", "name": "Apoyo en el anexo DORA",
      "pitch": "Firmas un anexo que puedes cumplir, sin bloquear la venta.",
      "para": "Tu cliente te ha enviado un anexo DORA para firmar y no sabes qué aceptar, qué matizar y qué contraproponer.",
      "incluye": ["Revisión operativa de cada cláusula frente a lo que de verdad puedes cumplir", "Contrapropuestas viables: auditoría, preavisos, asistencia en incidentes, salida", "Argumentos para la reunión con tu cliente"],
      "plazo": "A medida del calendario de tu negociación", "equipo": "Se concreta en la propuesta",
      "nota": "La redacción legal la hace un abogado aliado, que factura aparte."},
-    {"id": "grc", "tag": "Continuo", "name": "GRC a tiempo parcial", "price": "750 €", "unit": "al mes, sin IVA",
+    {"id": "grc", "tag": "Continuo", "name": "GRC a tiempo parcial",
      "pitch": "Tu responsable externo de riesgo de terceros, sin contratar a nadie.",
      "para": "Vendes a varias entidades financieras y las peticiones no paran: cuestionarios, datos para el registro, auditorías.",
      "incluye": ["Cuestionarios y peticiones nuevas de tus clientes", "Evidencias y políticas siempre al día", "Acompañamiento en las auditorías de tus clientes", "Informe trimestral para dirección"],
@@ -453,7 +449,6 @@ def servicios():
    <span class="tag">{esc(s['tag'])}</span>
    <h2>{esc(s['name'])}</h2>
    <p class="lead">{esc(s['pitch'])}</p>
-   <p class="price">{s['price']} <small>{s['unit']}</small></p>
    <div class="cta" style="margin-top:20px"><a class="btn btn-primary" href="{booking()}" data-track="click_booking">Hablemos 30 min</a></div>
   </div>
   <div>
@@ -464,10 +459,9 @@ def servicios():
  </div>
 </section>
 """
-    filas = "".join(f'<tr><td><a href="#{s["id"]}">{esc(s["name"])}</a></td><td class="n">{s["price"]} <span class="muted">{s["unit"]}</span></td><td>{esc(s["plazo"])}</td></tr>' for s in SERVICIOS)
+    filas = "".join(f'<tr><td><a href="#{s["id"]}">{esc(s["name"])}</a></td><td>{esc(s["plazo"])}</td><td>{esc(s["equipo"])}</td></tr>' for s in SERVICIOS)
     ld = [{"@context": "https://schema.org", "@type": "OfferCatalog", "name": "Servicios de Roura Consulting", "itemListElement": [
-        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": s["name"], "description": s["pitch"], "provider": {"@id": SITE + "/#org"}},
-         "priceCurrency": "EUR", "price": s["price"].replace(" €", "").replace(".", "")} for s in SERVICIOS]}]
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": s["name"], "description": s["pitch"], "provider": {"@id": SITE + "/#org"}}} for s in SERVICIOS]}]
     out = head("Servicios DORA para proveedores tecnológicos · Roura Consulting",
                "Diagnóstico DORA, kit de cuestionarios y evidencias, apoyo en el anexo DORA y GRC a tiempo parcial. Precio cerrado y plazos claros para proveedores que venden a entidades financieras.",
                "/servicios/", jsonld=ld)
@@ -476,7 +470,7 @@ def servicios():
  <div class="wrap">
   <p class="crumbs"><a href="/">Inicio</a><span>/</span>Servicios</p>
   <h1>Paquetes cerrados para pasar la evaluación de tu cliente.</h1>
-  <p class="lead">Precio, plazo y entregables definidos antes de empezar. Sin facturar por horas y sin sorpresas. Todos los precios son sin IVA.</p>
+  <p class="lead">Precio, plazo y entregables definidos antes de empezar. Sin facturar por horas y sin sorpresas.</p>
   <nav class="chips" aria-label="Servicios">{chips}</nav>
  </div>
 </section>
@@ -485,7 +479,7 @@ def servicios():
  <div class="wrap">
   <p class="eyebrow">Resumen</p>
   <h2>Todos los servicios de un vistazo.</h2>
-  <div class="table-wrap"><table><thead><tr><th>Servicio</th><th>Precio</th><th>Plazo</th></tr></thead><tbody>{filas}</tbody></table></div>
+  <div class="table-wrap"><table><thead><tr><th>Servicio</th><th>Plazo</th><th>Dedicación</th></tr></thead><tbody>{filas}</tbody></table></div>
   <p class="note"><b>Lo que no hacemos:</b> no certificamos que «cumples DORA» (el regulado es tu cliente), no somos entidad de certificación ISO y no redactamos contratos: de la parte legal se encarga un abogado aliado. <b>Con quién no trabajamos:</b> entidades financieras como cliente directo.</p>
   <div class="cta"><a class="btn btn-ghost" href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Ver un informe de muestra (PDF)</a></div>
  </div>
@@ -764,7 +758,7 @@ def english():
    <h1>Pass your financial client's DORA due diligence.</h1>
    <p class="lead">We help SaaS companies, MSPs and technology suppliers answer the questionnaires, audits and contract annexes that banks, insurers and payment institutions now require. No GRC hire, in weeks, at a fixed price.</p>
    <div class="cta"><a class="btn btn-primary" href="{booking('en')}" data-track="click_booking">Book a 30-min call</a><a class="btn btn-ghost" href="#checklist">Get the Article 30 checklist</a></div>
-   <p class="trust">Diagnostic in 2–3 weeks · Fixed price from €2,900 · English, Spanish and Catalan</p>
+   <p class="trust">Diagnostic in 2–3 weeks · Fixed price in the proposal · English, Spanish and Catalan</p>
   </div>
   <div class="hero-art"><div class="panel" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div><div class="card-q" aria-label="Sample gap matrix">
    <p class="title">Sample gap matrix</p>
@@ -795,11 +789,11 @@ def english():
   <p class="eyebrow">Services</p>
   <h2>Fixed-scope packages. No hourly billing.</h2>
   <div class="cols3 svc">
-   <div class="box featured"><span class="tag">The first step</span><h3>DORA Diagnostic</h3><p>Know exactly what your client will ask for, what you are missing and what to do first.</p><p class="price">€2,900 <small>excl. VAT</small></p><ul class="ticks"><li>Review of your contracts against Article 30</li><li>Questionnaire mapped to DORA and ISO 27001</li><li>Prioritised gap matrix</li><li>Report and 90-day action plan</li></ul><p class="meta">2–3 weeks · 4–6 h of your team's time</p></div>
-   <div class="box"><h3>Questionnaire and evidence kit</h3><p>Answer once and reuse it with the next bank.</p><p class="price">€1,900 <small>excl. VAT</small></p><ul class="ticks"><li>Tailored answer library</li><li>Baseline policies: security, continuity, incidents, subcontracting and exit</li><li>Evidence index</li><li>Data sheet for your client's register of information</li></ul><p class="meta">2–3 weeks · Bundle with the diagnostic: €4,400</p></div>
-   <div class="box"><h3>Fractional GRC</h3><p>Your external third-party risk lead, without a new hire.</p><p class="price">€750 <small>/ month, excl. VAT</small></p><ul class="ticks"><li>New questionnaires and requests</li><li>Evidence kept up to date</li><li>Support during your clients' audits</li><li>Quarterly report for management</li></ul><p class="meta">6-month minimum · up to 10 h a month</p></div>
+   <div class="box featured"><span class="tag">The first step</span><h3>DORA Diagnostic</h3><p>Know exactly what your client will ask for, what you are missing and what to do first.</p><ul class="ticks"><li>Review of your contracts against Article 30</li><li>Questionnaire mapped to DORA and ISO 27001</li><li>Prioritised gap matrix</li><li>Report and 90-day action plan</li></ul><p class="meta">2–3 weeks · 4–6 h of your team's time</p></div>
+   <div class="box"><h3>Questionnaire and evidence kit</h3><p>Answer once and reuse it with the next bank.</p><ul class="ticks"><li>Tailored answer library</li><li>Baseline policies: security, continuity, incidents, subcontracting and exit</li><li>Evidence index</li><li>Data sheet for your client's register of information</li></ul><p class="meta">2–3 weeks · Also as a bundle with the diagnostic</p></div>
+   <div class="box"><h3>Fractional GRC</h3><p>Your external third-party risk lead, without a new hire.</p><ul class="ticks"><li>New questionnaires and requests</li><li>Evidence kept up to date</li><li>Support during your clients' audits</li><li>Quarterly report for management</li></ul><p class="meta">6-month minimum · up to 10 h a month</p></div>
   </div>
-  <p class="note"><b>Extended DORA + ISO 27001 Diagnostic (€3,900):</b> the diagnostic plus a check against Annex A of ISO/IEC 27001:2022 and a roadmap towards certification. <b>DORA annex support (€950):</b> an operational review of the clauses and workable counter-proposals. Legal drafting is done by a partner lawyer, who invoices separately.</p>
+  <p class="note"><b>Extended DORA + ISO 27001 Diagnostic:</b> the diagnostic plus a check against Annex A of ISO/IEC 27001:2022 and a roadmap towards certification. <b>DORA annex support:</b> an operational review of the clauses and workable counter-proposals. Legal drafting is done by a partner lawyer, who invoices separately.</p>
  </div>
 </section>
 <section id="how">
