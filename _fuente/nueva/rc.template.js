@@ -32,11 +32,36 @@
     }
   }[lang];
 
-  /* Cabecera: filete al hacer scroll */
+  /* Cabecera: filete al hacer scroll; en artículos, barra de lectura */
   var hd = document.querySelector(".hd");
-  function onScroll() { if (hd) hd.classList.toggle("is-scrolled", window.scrollY > 8); }
+  var bar = document.querySelector(".progress span");
+  var reading = document.querySelector("[data-read]");
+  var ticking = false;
+  function paint() {
+    ticking = false;
+    if (hd) hd.classList.toggle("is-scrolled", window.scrollY > 8);
+    if (bar && reading) {
+      var r = reading.getBoundingClientRect();
+      var total = r.height - window.innerHeight * 0.6;
+      var done = total > 0 ? (window.innerHeight * 0.4 - r.top) / total : 0;
+      bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, done)).toFixed(4) + ")";
+    }
+  }
+  function onScroll() { if (!ticking) { ticking = true; window.requestAnimationFrame(paint); } }
   window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  window.addEventListener("resize", onScroll);
+  paint();
+
+  /* Calendario y cifras: se dibujan cuando entran en pantalla */
+  var drawn = document.querySelectorAll(".gantt, .kpis");
+  if ("IntersectionObserver" in window) {
+    var io2 = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-in"); io2.unobserve(en.target); } });
+    }, { threshold: 0.35 });
+    drawn.forEach(function (el) { io2.observe(el); });
+  } else {
+    drawn.forEach(function (el) { el.classList.add("is-in"); });
+  }
 
   /* Menú en móvil */
   var toggle = document.querySelector(".menu-btn");

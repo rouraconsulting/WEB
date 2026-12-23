@@ -45,7 +45,68 @@ def fix(s):
         return f'href="{u(p)}"'
     return re.sub(r'href="/([^"]*)"', rep, s)
 
+# ---------------------------------------------------------------- tipografía fina
+# Se aplica al texto visible de cada página (nunca a atributos, <head>, scripts, <option> ni <textarea>):
+#  · espacio duro entre una cifra y su palabra (2 semanas, 45 %, 30 min), tras «art.» y en ISO 27001, SOC 2…
+#  · raya corta en los intervalos (2-3 → 2–3)
+#  · palabras de una letra unidas a la siguiente (y, a, o, e, u) para que no queden colgando al final de línea
+#  · siglas envueltas en <span class="ac"> para componerlas en versalitas dentro del texto en serif
+NB = "\u00a0"
+SKIP = re.compile(r"<(script|style|title|textarea|option|code|pre)\b", re.I)
+ACRO = re.compile(r"(?<![\w&#/\-@.])([A-ZÁÉÍÓÚÑ]{2,})(s?)(?![\w\-])")
+ACRO_NO = {"EN", "ES", "OK"}
+VOID = {"br", "img", "input", "meta", "link", "hr", "source", "wbr", "area", "base", "col", "embed", "param", "track"}
+AC_PARENTS = {"p", "li", "dd", "blockquote", "em", "mark", "td", "figcaption", "span", "small", "i"}
+def _typo_text(t, acro_ok=True):
+    t = re.sub(r"(?<=\d) ?- ?(?=\d)", "–", t)
+    t = re.sub(r"\b([Aa]rt\.|p\.|núm\.|Nº|n\.º|§)\s+(?=\d)", lambda m: m.group(1) + NB, t)
+    t = re.sub(r"\b(ISO|SOC|ISAE|RD|DR|UE|EU|IEC)\s+(?=[\d(])", lambda m: m.group(1) + NB, t)
+    t = re.sub(r"(?<=\d)\s+(?=[a-záéíóúñ%€+]|h\b)", NB, t)
+    t = re.sub(r"(^|[\s(«“])([yaoeuYAOEU])\s+(?=\S)", lambda m: m.group(1) + m.group(2) + NB, t)
+    if not acro_ok:
+        return t
+    def acro(m):
+        w = m.group(1)
+        if w in ACRO_NO:
+            return m.group(0)
+        return f'<span class="ac">{w}{m.group(2)}</span>'
+    return ACRO.sub(acro, t)
+
+def typo(doc):
+    """Las siglas solo se envuelven si el texto está directamente dentro de un elemento de lectura
+    (p, li, dd, span…): así nunca se parten botones, <summary> ni otras cajas flex o grid."""
+    parts = re.split(r"(<[^>]+>)", doc)
+    out, body, skip, stack = [], False, None, []
+    for p in parts:
+        if p.startswith("<"):
+            if not body and p.lower().startswith("<body"):
+                body = True
+            if skip:
+                if re.match(rf"</{skip}\s*>", p, re.I):
+                    skip = None
+            else:
+                m = SKIP.match(p)
+                if m and not p.endswith("/>"):
+                    skip = m.group(1).lower()
+            tm = re.match(r"<(/?)([a-zA-Z][\w-]*)", p)
+            if tm and body:
+                name = tm.group(2).lower()
+                if tm.group(1):
+                    while stack and stack.pop() != name:
+                        pass
+                elif name not in VOID and not p.endswith("/>"):
+                    stack.append(name)
+            out.append(p)
+        elif body and not skip and p.strip():
+            parent = stack[-1] if stack else ""
+            out.append(_typo_text(p, parent in AC_PARENTS and "svg" not in stack))
+        else:
+            out.append(p)
+    return "".join(out)
+
 def write(path, content):
+    if path.endswith(".html") or path.endswith("/"):
+        content = typo(content)
     full = os.path.join(OUT, path.lstrip("/"))
     if full.endswith("/"):
         full += "index.html"
@@ -91,7 +152,8 @@ def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="webs
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{canonical}">
-{alt}{robots}<link rel="preload" href="{A}fonts/SchibstedGrotesk-VF.woff2" as="font" type="font/woff2" crossorigin>
+{alt}{robots}<script>document.documentElement.classList.add("js")</script>
+<link rel="preload" href="{A}fonts/SchibstedGrotesk-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{A}fonts/SourceSerif4-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{A}rc.css?v={VER}">
 <link rel="icon" href="/assets/img/favicon.ico" sizes="48x48">
@@ -118,7 +180,7 @@ def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="webs
 
 NAV_ES = [("Servicios", "servicios/"), ("Blog", "blog/"), ("Checklist", "checklist-art-30/"), ("Nosotros", "sobre/"), ("Contacto", "contacto/")]
 
-def header(active="", lang="es", lang_href=None):
+def header(active="", lang="es", lang_href=None, progress=False):
     if lang == "en":
         items = [("Services", "#services"), ("How we work", "#how"), ("Checklist", "#checklist"), ("FAQ", "#faq"), ("Contact", "#contact")]
         links = "".join(f'<a href="{h}">{t}</a>' for t, h in items)
@@ -138,7 +200,7 @@ def header(active="", lang="es", lang_href=None):
   <a class="brand" href="{home}" aria-label="Roura Consulting, inicio"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="150" height="28"></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="lbl">{label}</span><span class="bars" aria-hidden="true"><i></i><i></i></span></button>
   <nav class="nav" id="menu" aria-label="{aria}">{links}</nav>
- </div>
+ </div>{'<div class="progress" aria-hidden="true"><span></span></div>' if progress else ''}
 </header>
 <main id="contenido">
 """
@@ -247,10 +309,65 @@ def form_novedades(origen, lang="es"):
 <div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
 </div>"""
 
-CV_COLORS = ["", "t", "n"]
-def cover(a, i, big_cls=""):
-    c = CV_COLORS[i % 3]
-    return f'<div class="cv {c}" aria-hidden="true"><span class="k">{esc(a["category"])}</span><span class="big cif{big_cls}">{esc(a["big"])}</span></div>'
+# Portadas: cada artículo tiene su color fijo y un pequeño diagrama que dibuja su cifra.
+CV_COLOR = {"dora-no-es-tu-reglamento": "", "funcion-esencial-o-importante": "t", "derechos-de-auditoria-dora": "n",
+            "subcontratistas-dora": "", "registro-de-informacion-datos-proveedor": "n", "proveedores-criticos-dora-2027": "t"}
+
+def _svg_vias():
+    ys = (16, 56, 96, 136)
+    s = "".join(f'<path class="l" d="M10 {y}H118L196 76"/><circle class="a" cx="10" cy="{y}" r="4"/>' for y in ys)
+    return s + '<rect class="a" x="196" y="64" width="24" height="24"/><path class="l" d="M220 76H240"/>'
+
+def _svg_clausulas():
+    s = ""
+    for i in range(15):
+        r, c = divmod(i, 5)
+        x, y = 20 + c * 42, 8 + r * 46
+        s += f'<rect class="{"a" if i < 9 else "b"}" x="{x}" y="{y}" width="32" height="32"/>'
+    return s
+
+def _svg_auditorias():
+    s = ""
+    for row, marks in ((0, {5}), (1, {1, 3, 6, 8, 10})):
+        y = 26 + row * 64
+        for m in range(12):
+            x = 6 + m * 19.5
+            s += f'<rect class="{"a" if m in marks else "b"}" x="{x:.1f}" y="{y}" width="14" height="34"/>'
+    return s + '<path class="b" d="M6 12H234M6 140H234"/>'
+
+def _svg_subcontratas():
+    s = '<rect class="a" x="104" y="4" width="32" height="24"/><path class="l" d="M120 28V44M40 44H200M40 44V58M120 44V58M200 44V58"/>'
+    for x in (24, 104, 184):
+        s += f'<rect class="{"a" if x == 104 else "b"}" x="{x}" y="58" width="32" height="22"/>'
+    s += '<path class="l" d="M120 80V96M80 96H160M80 96V108M160 96V108"/>'
+    s += '<rect class="b" x="66" y="108" width="28" height="20"/><rect class="b" x="146" y="108" width="28" height="20"/>'
+    return s + '<path class="b dash" d="M94 118H146"/>'
+
+def _svg_datos():
+    s = ""
+    for i, w in enumerate((92, 64, 118, 80, 104, 56)):
+        y = 6 + i * 23
+        s += f'<rect class="a" x="8" y="{y + 6}" width="38" height="8"/><rect class="b" x="60" y="{y}" width="172" height="20"/><rect class="a" x="66" y="{y + 6}" width="{w}" height="8"/>'
+    return s
+
+def _svg_criticos():
+    s = ""
+    for i in range(20):
+        r, c = divmod(i, 5)
+        cx, cy = 34 + c * 43, 18 + r * 38
+        s += f'<circle class="{"a" if i < 19 else "b"}" cx="{cx}" cy="{cy}" r="13"/>'
+    return s
+
+CV_SVG = {"dora-no-es-tu-reglamento": _svg_vias, "funcion-esencial-o-importante": _svg_clausulas,
+          "derechos-de-auditoria-dora": _svg_auditorias, "subcontratistas-dora": _svg_subcontratas,
+          "registro-de-informacion-datos-proveedor": _svg_datos, "proveedores-criticos-dora-2027": _svg_criticos}
+
+def cover(a, i=0, big_cls=""):
+    c = CV_COLOR.get(a["slug"], "")
+    fig = CV_SVG[a["slug"]]() if a["slug"] in CV_SVG else ""
+    return (f'<div class="cv {c}" aria-hidden="true"><span class="k">{esc(a["category"])}</span>'
+            f'<svg class="cv-d" viewBox="0 0 240 150" preserveAspectRatio="xMaxYMin meet" focusable="false">{fig}</svg>'
+            f'<span class="big cif{big_cls}">{esc(a["big"])}</span></div>')
 
 def post_card(a, i):
     return f"""<a class="pc" href="{u('blog/' + a['slug'] + '/')}">
@@ -264,10 +381,11 @@ def post_feature(a, i=0):
  <h3>{esc(a['card'])}</h3><p>{esc(a['desc'])}</p><p class="m">{esc(a['category'])} · {fecha_es(a['date'])} · {a['minutes']} min de lectura</p>
 </a>"""
 
-def post_list(arts, start=1):
+def post_list(arts, start=1, desc=False):
     out = ""
     for a in arts:
-        out += f"""<a href="{u('blog/' + a['slug'] + '/')}"><span class="n cif">{esc(a['big'])}</span><h3>{esc(a['card'])}</h3><span class="m">{esc(a['category'])} · {a['minutes']} min</span></a>"""
+        d = f'<p class="d">{esc(a["desc"])}</p>' if desc else ""
+        out += f"""<a href="{u('blog/' + a['slug'] + '/')}"><span class="n cif">{esc(a['big'])}</span><h3>{esc(a['card'])}</h3>{d}<span class="m">{esc(a['category'])} · {a['minutes']} min</span></a>"""
     return f'<div class="pl">{out}</div>'
 
 def doc_es():
@@ -357,6 +475,45 @@ def gantt(rows, lang="es"):
         out += f"""<li class="g-row"><div class="g-l"><b>{name}</b><span>{desc}</span><span class="g-when">{when}</span></div><div class="g-track" aria-hidden="true">{LINES}<span class="{bar_cls}" style="grid-column:{a}/{b}"><em>{lab}</em></span></div></li>"""
     return out + "</ol></div>"
 
+SVC_ES = [
+    ("diagnostico", "Empieza aquí", "Diagnóstico DORA", "Sabes exactamente qué te va a pedir tu cliente, qué te falta y qué hacer primero.",
+     ["Revisión de tus contratos frente al art. 30", "Cuestionario mapeado a DORA e ISO 27001", "Matriz de brechas priorizada", "Informe y plan de acción a 90 días"],
+     "2–3", "semanas", "4–6 h de tu equipo"),
+    ("kit", "Reutilizable", "Kit de cuestionarios y evidencias", "Responde una vez y reutilízalo con el siguiente banco.",
+     ["Biblioteca de respuestas adaptada", "Políticas mínimas: seguridad, continuidad, incidentes, subcontratación y salida", "Índice de evidencias", "Ficha de datos para el registro de tu cliente"],
+     "2–3", "semanas", "También en pack con el diagnóstico"),
+    ("grc", "Continuo", "GRC a tiempo parcial", "Tu responsable externo de riesgo de terceros, sin contratar a nadie.",
+     ["Cuestionarios y peticiones nuevas", "Evidencias siempre al día", "Acompañamiento en auditorías de tus clientes", "Informe trimestral para dirección"],
+     "6+", "meses", "Hasta 10 h al mes"),
+]
+SVC_EN = [
+    ("services", "Start here", "DORA Diagnostic", "Know exactly what your client will ask for, what you are missing and what to do first.",
+     ["Review of your contracts against Article 30", "Questionnaire mapped to DORA and ISO 27001", "Prioritised gap matrix", "Report and 90-day action plan"],
+     "2–3", "weeks", "4–6 h of your team’s time"),
+    ("services", "Reusable", "Questionnaire and evidence kit", "Answer once and reuse it with the next bank.",
+     ["Tailored answer library", "Baseline policies: security, continuity, incidents, subcontracting and exit", "Evidence index", "Data sheet for your client’s register of information"],
+     "2–3", "weeks", "Also as a bundle with the diagnostic"),
+    ("services", "Ongoing", "Fractional GRC", "Your external third-party risk lead, without a new hire.",
+     ["New questionnaires and requests", "Evidence kept up to date", "Support during your clients’ audits", "Quarterly report for management"],
+     "6+", "months", "Up to 10 h a month"),
+]
+def svc_ledger(items, lang="es"):
+    rows = ""
+    for n, (sid, tag, name, pitch, inc, num, unit, extra) in enumerate(items, 1):
+        lis = "".join(f"<li>{esc(x)}</li>" for x in inc)
+        first = " first" if n == 1 else ""
+        if lang == "es":
+            link = f'<a class="lk" href="{u("servicios/#" + sid)}">Detalle {AR}</a>'
+        else:
+            link = ""
+        rows += f"""<article class="led{first}">
+    <p class="led-n"><span class="cif">{n:02d}</span><span class="tag">{esc(tag)}</span></p>
+    <div class="led-t"><h3>{esc(name)}</h3><p>{esc(pitch)}</p></div>
+    <ul class="led-i">{lis}</ul>
+    <p class="led-m"><span class="cif">{num}</span><span class="u">{unit}</span><span class="x">{esc(extra)}</span>{link}</p>
+   </article>"""
+    return f'<div class="ledger">{rows}</div>'
+
 # ---------------------------------------------------------------- portada
 def home():
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
@@ -373,7 +530,7 @@ def home():
         ("Auditoría", "Banco", "Un aviso de auditoría", "Derechos de acceso e inspección: cómo ordenarlos sin pasar el año recibiendo auditores.", "Aviso previo", "blog/derechos-de-auditoria-dora/", "Qué proponer"),
     ]
     inbox_html = "".join(f"""<li><a href="{u(h)}"><span class="from"><b>{esc(f)}</b><span class="sep"> · </span>{esc(o)}</span><span class="subj">{esc(s)}</span><span class="prev">{esc(p)}</span><span class="flag">{esc(fl)}</span><span class="go" aria-hidden="true">→</span><span class="go-t">{esc(g)}</span></a></li>""" for f, o, s, p, fl, h, g in inbox)
-    out += f"""<section class="hero">
+    out += f"""<section class="hero rise">
  <div class="wrap">
   <div class="hero-top"><span><span class="dot" aria-hidden="true"></span><b>Roura Consulting</b> · DORA, desde el lado del proveedor</span><span class="r">Madrid · Barcelona — castellano, català, English</span></div>
   <h1 class="h1">Pasa la due diligence<br class="d"> DORA de tu cliente<br class="d"> financiero<span class="u">.</span></h1>
@@ -400,29 +557,7 @@ def home():
 <section class="sec bg-n" id="servicios">
  <div class="wrap">
   {sh("Servicios", "Paquetes cerrados. Sin facturar por horas.", 2, more=f'<a class="lk" href="{u("servicios/")}">Ver los servicios en detalle {AR}</a>')}
-  <div class="svc3">
-   <article class="svc svc-u">
-    <p class="svc-n"><span class="cif">1</span>El primer paso</p>
-    <h3>Diagnóstico DORA</h3>
-    <p class="p">Sabes exactamente qué te va a pedir tu cliente, qué te falta y qué hacer primero.</p>
-    <ul class="dash"><li>Revisión de tus contratos frente al art. 30</li><li>Cuestionario mapeado a DORA e ISO 27001</li><li>Matriz de brechas priorizada</li><li>Informe y plan de acción a 90 días</li></ul>
-    <p class="meta"><span>2–3 semanas · 4–6 h de tu equipo</span><a class="lk" href="{u('servicios/#diagnostico')}">Detalle</a></p>
-   </article>
-   <article class="svc">
-    <p class="svc-n"><span class="cif">2</span>Reutilizable</p>
-    <h3>Kit de cuestionarios y evidencias</h3>
-    <p class="p">Responde una vez y reutilízalo con el siguiente banco.</p>
-    <ul class="dash"><li>Biblioteca de respuestas adaptada</li><li>Políticas mínimas: seguridad, continuidad, incidentes, subcontratación y salida</li><li>Índice de evidencias</li><li>Ficha de datos para el registro de tu cliente</li></ul>
-    <p class="meta"><span>2–3 semanas · También en pack con el diagnóstico</span><a class="lk" href="{u('servicios/#kit')}">Detalle</a></p>
-   </article>
-   <article class="svc">
-    <p class="svc-n"><span class="cif">3</span>Continuo</p>
-    <h3>GRC a tiempo parcial</h3>
-    <p class="p">Tu responsable externo de riesgo de terceros, sin contratar a nadie.</p>
-    <ul class="dash"><li>Cuestionarios y peticiones nuevas</li><li>Evidencias siempre al día</li><li>Acompañamiento en auditorías de tus clientes</li><li>Informe trimestral para dirección</li></ul>
-    <p class="meta"><span>Mínimo 6 meses · hasta 10 h al mes</span><a class="lk" href="{u('servicios/#grc')}">Detalle</a></p>
-   </article>
-  </div>
+  {svc_ledger(SVC_ES)}
   <div class="svc-also"><p class="k">También</p><div class="ps">
    <p><b>Diagnóstico ampliado DORA + ISO 27001</b>El diagnóstico más el contraste con el Anexo A de ISO/IEC 27001:2022 y una hoja de ruta hacia la certificación. <a class="lk" href="{u('servicios/#ampliado')}">Ver</a></p>
    <p><b>Apoyo en el anexo DORA</b>Revisión operativa de las cláusulas y contrapropuestas viables. La redacción legal la hace un abogado aliado, que factura aparte. <a class="lk" href="{u('servicios/#anexo')}">Ver</a></p>
@@ -447,26 +582,26 @@ def home():
     <a class="btn btn-o" href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Ver un informe de muestra (PDF) {AR}</a>
    </div>
    <figure class="rep-fig"><span class="stamp">Ejemplo ficticio</span>{img('informe-p1', 'Página 1 del informe de muestra: resumen para dirección', '(max-width: 1020px) 80vw, 30vw', 'pg pg1')}{img('informe-p3', 'Página 3 del informe de muestra: resultado por dominio', '(max-width: 1020px) 70vw, 26vw', 'pg pg2')}</figure>
-   <dl class="kpis">
-    <div><dt>cobertura hoy</dt><dd class="cif">45 %</dd></div>
-    <div><dt>a los 30 días</dt><dd class="cif">58 %</dd></div>
-    <div><dt>brechas de prioridad alta</dt><dd class="cif">10</dd></div>
-    <div><dt>de trabajo interno en 90 días</dt><dd class="cif">17 días</dd></div>
-   </dl>
+   <div class="kpis">
+    <p class="kpis-h"><span>Del informe de muestra</span><span>Ejemplo SaaS, S.L. · empresa y datos ficticios</span></p>
+    <div class="kp kp-cov"><p class="kp-l">Cobertura frente a DORA</p><p class="kp-v"><span class="cif">45&nbsp;%</span><span class="to">→</span><span class="cif">58&nbsp;%</span></p><div class="bar" aria-hidden="true"><span class="now" style="width:45%"></span><span class="next" style="left:45%;width:13%"></span><span class="mk" style="left:58%"></span></div><p class="kp-n">Hoy, y a los 30 días con las cinco primeras acciones.</p></div>
+    <div class="kp"><p class="kp-l">Brechas de prioridad alta</p><p class="kp-v"><span class="cif">10</span></p><div class="sq" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i></div><p class="kp-n">Sobre los 12 dominios revisados.</p></div>
+    <div class="kp"><p class="kp-l">Trabajo interno en 90 días</p><p class="kp-v"><span class="cif">17</span><span class="un">días</span></p><div class="tk" aria-hidden="true"><i></i><i></i><i class="on" style="--i:0"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:1"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:2"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:3"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:4"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:5"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:6"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:7"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:8"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:9"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:10"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:11"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:12"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:13"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:14"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:15"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:16"></i><i></i></div><p class="kp-n">Dentro de un plan de 90 días de calendario.</p></div>
+   </div>
   </div>
  </div>
 </section>
 
 <section class="why" id="por-que">
- <div class="why-img">{img('criterio', 'Manos revisando un documento con un bolígrafo', '(max-width: 900px) 100vw, 42vw')}</div>
+ <figure class="why-img">{img('criterio', 'Manos revisando un documento con un bolígrafo', '(max-width: 900px) 100vw, 42vw')}<figcaption>Lo que se mira no es el texto: es lo que lo sostiene.</figcaption></figure>
  <div class="why-body">
   {sh("Por qué Roura Consulting", "Sabemos lo que mira quien evalúa.", 5, "La diferencia entre una respuesta que cierra el tema y una que abre diez preguntas más no está en el texto, sino en el criterio.")}
-  <ul class="why4">
-   <li><b>Criterio de evaluador</b><span>Experiencia en la evaluación de proveedores TIC dentro del sector financiero.</span></li>
-   <li><b>Resultado, no horas</b><span>Alcance, plazo y precio cerrados antes de empezar.</span></li>
-   <li><b>Proporcional</b><span>Lo que tu cliente te exige, bien hecho. Nada de burocracia que no vayas a usar.</span></li>
-   <li><b>Neutral</b><span>Trabajamos con tu plataforma (Vanta, Drata u otra) o sin ninguna.</span></li>
-  </ul>
+  <dl class="crit">
+   <div><dt><span class="cif">a</span>Criterio de evaluador</dt><dd>Experiencia en la evaluación de proveedores TIC dentro del sector financiero.</dd></div>
+   <div><dt><span class="cif">b</span>Resultado, no horas</dt><dd>Alcance, plazo y precio cerrados antes de empezar.</dd></div>
+   <div><dt><span class="cif">c</span>Proporcional</dt><dd>Lo que tu cliente te exige, bien hecho. Nada de burocracia que no vayas a usar.</dd></div>
+   <div><dt><span class="cif">d</span>Neutral</dt><dd>Trabajamos con tu plataforma (Vanta, Drata u otra) o sin ninguna.</dd></div>
+  </dl>
  </div>
 </section>
 
@@ -672,11 +807,11 @@ def sobre():
  <div class="wrap">
   {sh("Con quién trabajamos", "Proveedores tecnológicos que venden a entidades financieras.")}
   <div class="g12 withw">
-   <div class="withw-img">{img('equipo', 'Equipo de una empresa tecnológica trabajando con portátiles', '(max-width: 900px) 100vw, 40vw')}</div>
    <div class="withw-t">
     <ul class="dash"><li>Empresas SaaS B2B y proveedores de tecnología para fintech, insurtech y regtech</li><li>MSPs, hosting y servicios gestionados</li><li>Consultoras y desarrolladoras IT</li><li>Proveedores de ciberseguridad</li></ul>
     <p class="note">Normalmente, de 10 a 250 personas y sin nadie dedicado a GRC. Trabajamos en castellano, catalán e inglés, desde Madrid y Barcelona, con proveedores de cualquier país que vendan a la UE. <b>No trabajamos para entidades financieras.</b></p>
    </div>
+   <figure class="withw-img">{img('equipo', 'Equipo de una empresa tecnológica trabajando con portátiles', '(max-width: 900px) 100vw, 26vw')}</figure>
   </div>
  </div>
 </section>
@@ -757,7 +892,7 @@ def blog():
 </section>
 <section class="sec tight" style="padding-top:0">
  <div class="wrap">
-  <div class="posts-f" style="border-top:2px solid var(--t);padding-top:32px">{post_feature(ARTICULOS[0])}{post_list(ARTICULOS[1:3])}</div>
+  <div class="posts-f" style="border-top:2px solid var(--t);padding-top:32px">{post_feature(ARTICULOS[0])}{post_list(ARTICULOS[1:3], desc=True)}</div>
   <div class="pgrid" style="margin-top:clamp(56px,7vw,96px)">{rest}</div>
  </div>
 </section>
@@ -801,7 +936,7 @@ def articulo(a):
               {"@type": "ListItem", "position": 3, "name": a["card"], "item": f"{SITE}/blog/{a['slug']}/"}]}]
     idx = ARTICULOS.index(a)
     out = head(f"{a['title']} · Roura Consulting", a["desc"], f"/blog/{a['slug']}/", jsonld=ld, og_type="article")
-    out += header("blog/")
+    out += header("blog/", progress=True)
     out += f"""<article>
 <header class="ah">
  <div class="wrap g12">
@@ -813,7 +948,7 @@ def articulo(a):
  </div>
 </header>
 <div class="wrap"><div class="acv">{cover(a, idx)}</div></div>
-<div class="wrap g12 ab" style="padding-top:clamp(48px,6vw,88px)">
+<div class="wrap g12 ab" data-read style="padding-top:clamp(48px,6vw,88px)">
  <nav class="atoc" aria-label="En este artículo" data-spy><p>En este artículo</p>{toc}</nav>
  <div class="prose">
   {body}
@@ -882,11 +1017,7 @@ def english():
 <section class="sec bg-n" id="services">
  <div class="wrap">
   {sh("Services", "Fixed-scope packages. No hourly billing.", 2)}
-  <div class="svc3">
-   <article class="svc svc-u"><p class="svc-n"><span class="cif">1</span>The first step</p><h3>DORA Diagnostic</h3><p class="p">Know exactly what your client will ask for, what you are missing and what to do first.</p><ul class="dash"><li>Review of your contracts against Article 30</li><li>Questionnaire mapped to DORA and ISO 27001</li><li>Prioritised gap matrix</li><li>Report and 90-day action plan</li></ul><p class="meta"><span>2–3 weeks · 4–6 h of your team’s time</span></p></article>
-   <article class="svc"><p class="svc-n"><span class="cif">2</span>Reusable</p><h3>Questionnaire and evidence kit</h3><p class="p">Answer once and reuse it with the next bank.</p><ul class="dash"><li>Tailored answer library</li><li>Baseline policies: security, continuity, incidents, subcontracting and exit</li><li>Evidence index</li><li>Data sheet for your client’s register of information</li></ul><p class="meta"><span>2–3 weeks · Also as a bundle with the diagnostic</span></p></article>
-   <article class="svc"><p class="svc-n"><span class="cif">3</span>Ongoing</p><h3>Fractional GRC</h3><p class="p">Your external third-party risk lead, without a new hire.</p><ul class="dash"><li>New questionnaires and requests</li><li>Evidence kept up to date</li><li>Support during your clients’ audits</li><li>Quarterly report for management</li></ul><p class="meta"><span>6-month minimum · up to 10 h a month</span></p></article>
-  </div>
+  {svc_ledger(SVC_EN, "en")}
   <div class="svc-also"><p class="k">Also</p><div class="ps">
    <p><b>Extended DORA + ISO 27001 Diagnostic</b>The diagnostic plus a check against Annex A of ISO/IEC 27001:2022 and a roadmap towards certification.</p>
    <p><b>DORA annex support</b>An operational review of the clauses and workable counter-proposals. Legal drafting is done by a partner lawyer, who invoices separately.</p>
@@ -900,15 +1031,15 @@ def english():
  </div>
 </section>
 <section class="why" id="why">
- <div class="why-img">{img('criterio', 'Hands reviewing a document with a pen', '(max-width: 900px) 100vw, 42vw')}</div>
+ <figure class="why-img">{img('criterio', 'Hands reviewing a document with a pen', '(max-width: 900px) 100vw, 42vw')}<figcaption>What gets read is not the wording: it is what backs it up.</figcaption></figure>
  <div class="why-body">
   {sh("Why Roura Consulting", "We know what the assessor looks for.", 4, "The difference between an answer that closes the topic and one that opens ten more questions is not the wording. It is judgement.")}
-  <ul class="why4">
-   <li><b>An assessor’s eye</b><span>Hands-on experience assessing ICT suppliers inside the financial sector.</span></li>
-   <li><b>Outcomes, not hours</b><span>Scope, timeline and price agreed before we start.</span></li>
-   <li><b>Proportionate</b><span>What your client requires, done well. No paperwork you will never use.</span></li>
-   <li><b>Neutral</b><span>We work with your platform (Vanta, Drata or another) or with none.</span></li>
-  </ul>
+  <dl class="crit">
+   <div><dt><span class="cif">a</span>An assessor’s eye</dt><dd>Hands-on experience assessing ICT suppliers inside the financial sector.</dd></div>
+   <div><dt><span class="cif">b</span>Outcomes, not hours</dt><dd>Scope, timeline and price agreed before we start.</dd></div>
+   <div><dt><span class="cif">c</span>Proportionate</dt><dd>What your client requires, done well. No paperwork you will never use.</dd></div>
+   <div><dt><span class="cif">d</span>Neutral</dt><dd>We work with your platform (Vanta, Drata or another) or with none.</dd></div>
+  </dl>
  </div>
 </section>
 <section class="sec bg-n" id="who">
