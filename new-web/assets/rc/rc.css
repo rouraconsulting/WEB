@@ -160,7 +160,8 @@ p{text-wrap:pretty}
 .hero-doc{grid-column:7/13;position:relative}
 .hero-doc::before{content:"";position:absolute;top:-28px;bottom:-200px;left:12%;right:calc(-1*var(--gx) - 50vw);background:var(--n);z-index:-1}
 @media (max-width:1020px){.hero-txt{grid-column:1/-1}.hero-doc{grid-column:1/-1;margin-top:56px}.hero-doc::before{left:-50vw;top:-24px}.hero-txt .lead{max-width:40ch}}
-@media (max-width:620px){.hero-facts{grid-template-columns:1fr}.hero-facts li{border-right:0;padding:12px 0;border-bottom:1px solid var(--r);margin:0}.hero-top .r{display:none}}
+@media (max-width:620px){.hero-facts{grid-template-columns:1fr}.hero-facts li{border-right:0;padding:12px 0;border-bottom:1px solid var(--r);margin:0}}
+@media (max-width:900px){.hero-top .r{display:none}}
 
 /* documento anotado */
 .doc{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:22px;align-items:start;padding-top:8px}
