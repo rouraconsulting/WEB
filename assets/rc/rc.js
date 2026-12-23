@@ -1,7 +1,7 @@
-/* Roura Consulting · web. Lo genera _fuente/build.py: cambia la configuración allí. */
+/* Roura Consulting · web. Lo genera _fuente/build.py (la configuración está en _fuente/contenido.py). */
 (function () {
   "use strict";
-  var CONFIG = __CONFIG__;
+  var CONFIG = {"ga": "G-7KHDB3LSTW", "endpoint": ""};
   var lang = document.documentElement.lang === "en" ? "en" : "es";
   var T = {
     es: {
@@ -14,6 +14,7 @@
       mail_p: "Revisa el mensaje que hemos preparado y pulsa enviar. Si no se ha abierto, escríbenos a hola@rouraconsulting.es.",
       subj_contact: "Contacto desde la web",
       subj_news: "Alta en las novedades DORA",
+      menu: "Menú", close: "Cerrar",
       labels: { nombre: "Nombre", email: "Email", empresa: "Empresa", cargo: "Cargo", tipo_empresa: "Tipo de empresa", necesidad: "Qué necesitas", plazo: "Plazo", mensaje: "Mensaje", llamada: "Quiere llamada de 30 min", novedades: "Quiere recibir novedades", privacidad: "Acepta la política de privacidad" }
     },
     en: {
@@ -26,22 +27,75 @@
       mail_p: "Check the message we prepared and press send. If nothing opened, write to hola@rouraconsulting.es.",
       subj_contact: "Website enquiry",
       subj_news: "DORA updates sign-up",
+      menu: "Menu", close: "Close",
       labels: { nombre: "Name", email: "Email", empresa: "Company", cargo: "Role", tipo_empresa: "Company type", necesidad: "What you need", plazo: "Deadline", mensaje: "Message", llamada: "Wants a 30-min call", novedades: "Wants updates", privacidad: "Accepts the privacy policy" }
     }
   }[lang];
 
-  /* Menú en móvil */
-  var toggle = document.querySelector(".nav-toggle");
-  var nav = document.getElementById("menu");
-  if (toggle && nav) {
-    toggle.addEventListener("click", function () {
-      var open = nav.classList.toggle("open");
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    nav.addEventListener("click", function (e) {
-      if (e.target.closest("a")) { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); }
-    });
+  /* Cabecera: filete al hacer scroll; en artículos, barra de lectura */
+  var hd = document.querySelector(".hd");
+  var bar = document.querySelector(".progress span");
+  var reading = document.querySelector("[data-read]");
+  var ticking = false;
+  function paint() {
+    ticking = false;
+    if (hd) hd.classList.toggle("is-scrolled", window.scrollY > 8);
+    if (bar && reading) {
+      var r = reading.getBoundingClientRect();
+      var total = r.height - window.innerHeight * 0.6;
+      var done = total > 0 ? (window.innerHeight * 0.4 - r.top) / total : 0;
+      bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, done)).toFixed(4) + ")";
+    }
   }
+  function onScroll() { if (!ticking) { ticking = true; window.requestAnimationFrame(paint); } }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  paint();
+
+  /* Calendario y cifras: se dibujan cuando entran en pantalla */
+  var drawn = document.querySelectorAll(".gantt, .kpis");
+  if ("IntersectionObserver" in window) {
+    var io2 = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("is-in"); io2.unobserve(en.target); } });
+    }, { threshold: 0.35 });
+    drawn.forEach(function (el) { io2.observe(el); });
+  } else {
+    drawn.forEach(function (el) { el.classList.add("is-in"); });
+  }
+
+  /* Menú en móvil */
+  var toggle = document.querySelector(".menu-btn");
+  var nav = document.getElementById("menu");
+  function setMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    if (toggle) {
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      var l = toggle.querySelector(".lbl"); if (l) l.textContent = open ? T.close : T.menu;
+    }
+    if (open && nav) { var first = nav.querySelector("a"); if (first) first.focus({ preventScroll: true }); }
+  }
+  if (toggle && nav) {
+    toggle.addEventListener("click", function () { setMenu(!document.body.classList.contains("menu-open")); });
+    nav.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.body.classList.contains("menu-open")) { setMenu(false); toggle.focus(); }
+    });
+    window.addEventListener("resize", function () { if (window.innerWidth > 1020) setMenu(false); });
+  }
+
+  /* Índices con el apartado activo (servicios y artículos) */
+  document.querySelectorAll("[data-spy]").forEach(function (toc) {
+    var links = Array.prototype.slice.call(toc.querySelectorAll("a[href^='#']"));
+    var targets = links.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); }).filter(Boolean);
+    if (!("IntersectionObserver" in window) || !targets.length) return;
+    var current = null, visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+      for (var i = 0; i < targets.length; i++) { if (visible[targets[i].id]) { current = targets[i].id; break; } }
+      links.forEach(function (a) { a.setAttribute("aria-current", a.getAttribute("href") === "#" + current ? "true" : "false"); });
+    }, { rootMargin: "-25% 0px -65% 0px" });
+    targets.forEach(function (t) { io.observe(t); });
+  });
 
   /* Consentimiento de cookies y Google Analytics (solo si se acepta) */
   var KEY = "rc_consent_v1";
@@ -103,7 +157,7 @@
       else { gtag("consent", "update", { analytics_storage: "denied" }); removeGACookies(); }
       return;
     }
-    if (e.target.closest("[data-cookie-settings]")) { e.preventDefault(); if (banner) banner.hidden = false; return; }
+    if (e.target.closest("[data-cookie-settings]")) { e.preventDefault(); if (banner) { banner.hidden = false; var b = banner.querySelector("button"); if (b) b.focus(); } return; }
     var t = e.target.closest("[data-track]");
     if (t) track(t.getAttribute("data-track"), { link_url: t.href || "", page_path: location.pathname });
   });

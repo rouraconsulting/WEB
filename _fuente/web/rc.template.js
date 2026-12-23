@@ -1,7 +1,7 @@
-/* Roura Consulting · web. Lo genera _fuente/nueva/build_nueva.py: cambia la configuración allí. */
+/* Roura Consulting · web. Lo genera _fuente/build.py (la configuración está en _fuente/contenido.py). */
 (function () {
   "use strict";
-  var CONFIG = {"ga": "G-7KHDB3LSTW", "endpoint": ""};
+  var CONFIG = __CONFIG__;
   var lang = document.documentElement.lang === "en" ? "en" : "es";
   var T = {
     es: {

@@ -6,15 +6,16 @@
 <title>Contacto · Roura Consulting</title>
 <meta name="description" content="Cuéntanos qué te ha pedido tu cliente financiero y con qué plazo. Respuesta en un máximo de 2 días laborables.">
 <link rel="canonical" href="https://rouraconsulting.es/contacto/">
-<link rel="preload" href="/assets/fonts/Archivo-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/Geist-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css?v=2026-12-22">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preload" href="/assets/rc/fonts/SchibstedGrotesk-VF.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/rc/fonts/SourceSerif4-VF.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/rc/rc.css?v=2026-12-24">
 <link rel="icon" href="/assets/img/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="Blog de Roura Consulting" href="/blog/feed.xml">
-<meta name="theme-color" content="#0B0C2A">
+<meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Roura Consulting">
 <meta property="og:title" content="Contacto · Roura Consulting">
@@ -25,28 +26,28 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
-<script src="/assets/js/site.js?v=2026-12-22" defer></script>
+<script src="/assets/rc/rc.js?v=2026-12-24" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<header class="top">
+<header class="hd">
  <div class="wrap">
-  <a class="brand" href="/" aria-label="Roura Consulting"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="161" height="30"></a>
-  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu"><span class="sr">Menú</span><span></span><span></span><span></span></button>
-  <nav class="nav" id="menu" aria-label="Principal"><a href="/servicios/">Servicios</a><a href="/blog/">Blog</a><a href="/checklist-art-30/">Checklist</a><a href="/sobre/">Nosotros</a><a href="/contacto/" aria-current="page">Contacto</a><a class="lang" href="/en/" hreflang="en" lang="en" title="English version">EN</a><a class="btn btn-primary" href="/contacto/?motivo=llamada" data-track="click_booking">Reserva 30 min</a></nav>
+  <a class="brand" href="/" aria-label="Roura Consulting, inicio"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="150" height="28"></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="lbl">Menú</span><span class="bars" aria-hidden="true"><i></i><i></i></span></button>
+  <nav class="nav" id="menu" aria-label="Principal"><a href="/servicios/">Servicios</a><a href="/blog/">Blog</a><a href="/checklist-art-30/">Checklist</a><a href="/sobre/">Nosotros</a><a href="/contacto/" aria-current="page">Contacto</a><a class="lang" href="/en/" hreflang="en" lang="en" title="English version">EN</a><a class="btn btn-u btn-sm" href="/contacto/?motivo=llamada" data-track="click_booking">Reserva 30 min <span class="ar" aria-hidden="true">→</span></a></nav>
  </div>
 </header>
 <main id="contenido">
-<section class="page-hero">
- <div class="wrap">
-  <p class="crumbs"><a href="/">Inicio</a><span>/</span>Contacto</p>
-  <h1>Cuéntanos qué te ha llegado.</h1>
-  <p class="lead">Un cuestionario, un anexo, una petición para el registro o un aviso de auditoría. Con el plazo y poco más, sabremos decirte por dónde empezar.</p>
+<section class="ph">
+ <div class="wrap g12">
+  <nav class="crumbs" aria-label="Migas de pan"><a href="/">Inicio</a><span aria-hidden="true">/</span><span aria-current="page">Contacto</span></nav>
+  <h1 class="h1">Cuéntanos qué te ha llegado<span style="color:var(--u)">.</span></h1>
+  <p class="lead">Un cuestionario, un anexo, una petición para el registro o un aviso de auditoría. Con el plazo y poco más, sabremos decirte por dónde empezar.</p>
  </div>
 </section>
-<section class="alt">
- <div class="wrap contact-grid">
-  <div class="form-wrap">
+<section class="sec tight" style="padding-top:0">
+ <div class="wrap g12 ct">
+  <div class="ct-f form-wrap" style="border-top:2px solid var(--t);padding-top:32px">
    <form class="form" data-form="contacto" novalidate>
     <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <div class="two">
@@ -63,36 +64,38 @@
      <div class="field"><label for="c-plazo">Plazo</label><select id="c-plazo" name="plazo"><option value="">Elige una opción</option><option>Esta semana</option><option>Este mes</option><option>Este trimestre</option><option>Sin fecha</option></select></div>
     </div>
     <div class="field"><label for="c-mensaje">Cuéntanos un poco más <span class="hint">(opcional)</span></label><textarea id="c-mensaje" name="mensaje" placeholder="Qué te han enviado, quién es tu cliente (tipo de entidad, no hace falta el nombre) y para cuándo lo necesitan."></textarea></div>
-    <label class="check"><input type="checkbox" name="llamada"> <span>Quiero una llamada de 30 minutos (gratis).</span></label>
-    <label class="check"><input type="checkbox" name="novedades"> <span>Quiero recibir por email las novedades DORA para proveedores (como mucho una vez al mes).</span></label>
+    <label class="check"><input type="checkbox" name="llamada"> <span>Quiero una llamada de 30 minutos (gratis).</span></label>
+    <label class="check"><input type="checkbox" name="novedades"> <span>Quiero recibir por email las novedades <span class="ac">DORA</span> para proveedores (como mucho una vez al mes).</span></label>
     <label class="check"><input type="checkbox" name="privacidad" required> <span>He leído la <a href="/privacidad.html">política de privacidad</a>.</span></label>
-    <div><button class="btn btn-primary" type="submit">Enviar</button></div>
-    <p class="legal-mini">Responsable: Josep Roura Fernández (Roura Consulting). Finalidad: responder a tu consulta y, solo si lo marcas, enviarte novedades. Base: tu solicitud y tu consentimiento. Encargados: Zapier y Notion, que pueden tratar datos en EE. UU. con garantías. Derechos: acceso, rectificación, supresión y otros en hola@rouraconsulting.es. Más información en la <a href="/privacidad.html">política de privacidad</a>.</p>
+    <div><button class="btn btn-u" type="submit">Enviar</button></div>
+    <p class="legal-mini">Responsable: Josep Roura Fernández (Roura Consulting). Finalidad: responder a tu consulta y, solo si lo marcas, enviarte novedades. Base: tu solicitud y tu consentimiento. Encargados: Zapier y Notion, que pueden tratar datos en <span class="ac">EE</span>. <span class="ac">UU</span>. con garantías. Derechos: acceso, rectificación, supresión y otros en hola@rouraconsulting.es. Más información en la <a href="/privacidad.html">política de privacidad</a>.</p>
    </form>
    <div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
   </div>
-  <aside class="contact-aside">
-   <div class="card"><h3>¿Prefieres una llamada?</h3><p>Marca «Quiero una llamada de 30 minutos» en el formulario y te proponemos dos horarios.</p></div>
-   <div class="card"><h3>Por correo</h3><p><a href="mailto:hola@rouraconsulting.es">hola@rouraconsulting.es</a><br>Respondemos en un máximo de 2 días laborables.</p></div>
+  <aside class="ct-a">
+   <img src="/assets/rc/img/escribe-1200.webp" srcset="/assets/rc/img/escribe-720.webp 720w, /assets/rc/img/escribe-1200.webp 1200w" sizes="(max-width: 1020px) 100vw, 30vw" width="1200" height="799" alt="Persona tomando notas con un bolígrafo" loading="lazy" decoding="async">
+   <div class="card u"><p class="k">30 minutos, gratis</p><h3>¿Prefieres una llamada?</h3><p>Marca «Quiero una llamada de 30 minutos» en el formulario y te proponemos dos horarios.</p></div>
+   <div class="card"><h3>Por correo</h3><p><a class="lk" href="mailto:hola@rouraconsulting.es">hola@rouraconsulting.es</a><br>Respondemos en un máximo de 2 días laborables.</p></div>
    <div class="card"><h3>Confidencialidad</h3><p>No hace falta que nos digas el nombre de tu cliente. Si seguimos adelante, firmamos un acuerdo de confidencialidad antes de ver ningún documento.</p></div>
   </aside>
  </div>
 </section>
 </main>
-<footer>
- <div class="wrap">
-  <div class="grid">
-   <div><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="140" height="26"><p class="tagline">Del lado del proveedor.</p><ul><li><a href="mailto:hola@rouraconsulting.es">hola@rouraconsulting.es</a></li><li><a href="https://www.linkedin.com/company/rouraconsulting" rel="noopener">LinkedIn</a></li></ul></div>
-   <div><h4>Servicios</h4><ul><li><a href="/servicios/#diagnostico">Diagnóstico DORA</a></li><li><a href="/servicios/#kit">Kit de cuestionarios</a></li><li><a href="/servicios/#anexo">Apoyo en el anexo DORA</a></li><li><a href="/servicios/#grc">GRC a tiempo parcial</a></li></ul></div>
-   <div><h4>Recursos</h4><ul><li><a href="/blog/">Blog</a></li><li><a href="/checklist-art-30/">Checklist del art. 30</a></li><li><a href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Informe de muestra</a></li><li><a href="/checklist-art-30/#novedades">Novedades por email</a></li></ul></div>
-   <div><h4>Roura Consulting</h4><ul><li><a href="/sobre/">Nosotros</a></li><li><a href="/contacto/">Contacto</a></li><li><a href="/en/" hreflang="en">English</a></li></ul></div>
+<footer class="ft on-dark">
+<div class="ft-main"><div class="wrap">
+  <div class="ft-tag"><p>Del lado del proveedor.</p><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="170" height="32" loading="lazy"></div>
+  <div class="ft-cols">
+   <div><h4>Servicios</h4><ul><li><a href="/servicios/#diagnostico">Diagnóstico DORA</a></li><li><a href="/servicios/#kit">Kit de cuestionarios</a></li><li><a href="/servicios/#anexo">Apoyo en el anexo DORA</a></li><li><a href="/servicios/#grc">GRC a tiempo parcial</a></li></ul></div>
+   <div><h4>Recursos</h4><ul><li><a href="/blog/">Blog</a></li><li><a href="/checklist-art-30/">Checklist del art. 30</a></li><li><a href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Informe de muestra</a></li><li><a href="/checklist-art-30/#novedades">Novedades por email</a></li></ul></div>
+   <div><h4>Roura Consulting</h4><ul><li><a href="/sobre/">Nosotros</a></li><li><a href="/contacto/">Contacto</a></li><li><a href="/en/" hreflang="en">English</a></li><li><a href="https://www.linkedin.com/company/rouraconsulting" rel="noopener">LinkedIn</a></li></ul></div>
+   <div><h4>Escríbenos</h4><ul><li><a href="mailto:hola@rouraconsulting.es">hola@rouraconsulting.es</a></li><li>Madrid y Barcelona</li></ul></div>
   </div>
-  <div class="bottom"><span>© 2026 Roura Consulting · Madrid y Barcelona</span><span><a href="/aviso-legal.html">Aviso legal</a> · <a href="/privacidad.html">Privacidad</a> · <a href="/cookies.html">Cookies</a> · <button class="linkbtn" type="button" data-cookie-settings>Configurar cookies</button></span></div>
- </div>
+  <div class="ft-bot"><span>© 2026 Roura Consulting · Madrid y Barcelona</span><span><a href="/aviso-legal.html">Aviso legal</a><span class="sep">·</span><a href="/privacidad.html">Privacidad</a><span class="sep">·</span><a href="/cookies.html">Cookies</a><span class="sep">·</span><button class="linkbtn" type="button" data-cookie-settings>Configurar cookies</button><span class="sep">·</span><a href="/aviso-legal.html#fotos">Créditos de las fotos</a></span></div>
+ </div></div>
 </footer>
 <div class="cookie" id="cookie-banner" role="dialog" aria-label="Cookies" hidden>
- <p><span class="k">Cookies</span>Usamos cookies de Google Analytics para saber cuántas personas visitan la web y qué páginas les resultan útiles. Solo se activan si aceptas. Puedes cambiar de opinión cuando quieras en «Configurar cookies». <a href="/cookies.html">Más información</a>.</p>
- <div class="b"><button class="btn btn-ghost" type="button" data-consent="denied">Rechazar</button><button class="btn btn-primary" type="button" data-consent="granted">Aceptar</button></div>
+ <p><b>Cookies</b>Usamos cookies de Google Analytics para saber cuántas personas visitan la web y qué páginas les resultan útiles. Solo se activan si aceptas. Puedes cambiar de opinión cuando quieras en «Configurar cookies». <a href="/cookies.html">Más información</a>.</p>
+ <div class="b"><button class="btn btn-ow" type="button" data-consent="denied">Rechazar</button><button class="btn btn-u" type="button" data-consent="granted">Aceptar</button></div>
 </div>
 </body>
 </html>
