@@ -24,7 +24,7 @@ if not BASE.endswith("/"):
     BASE += "/"
 PREVIEW = BASE != "/"
 OUT = os.path.join(ROOT, BASE.strip("/")) if PREVIEW else ROOT
-VER = "2026-12-24"
+VER = "2026-12-24b"
 A = BASE + "assets/rc/"
 SITE, EMAIL, LINKEDIN = B.SITE, B.EMAIL, B.LINKEDIN
 esc = html.escape
@@ -123,17 +123,17 @@ AR = '<span class="ar" aria-hidden="true">→</span>'
 
 # ---------------------------------------------------------------- imágenes
 FOTOS = json.load(open(os.path.join(HERE, "img", "fotos.json")))
-for n in ("informe-p1", "informe-p3", "informe-p4", "checklist-p1", "checklist-p2", "checklist-en-p1"):
+for n in ("informe-p1", "informe-p3", "informe-p4", "checklist-p1", "checklist-p2", "checklist-en-p1", "checklist-en-p2"):
     FOTOS[n] = {"w": 1241, "h": 1754, "sizes": [900, 560]}
 
 def img(name, alt, sizes="100vw", cls="", eager=False):
     f = FOTOS[name]
     sz = sorted(f["sizes"])
-    srcset = ", ".join(f"{A}img/{name}-{s}.webp {s}w" for s in sz)
+    srcset = ", ".join(f"{A}img/{name}-{s}.webp?v={VER} {s}w" for s in sz)
     w = sz[-1]; h = round(f["h"] * w / f["w"])
     load = 'fetchpriority="high"' if eager else 'loading="lazy"'
     c = f' class="{cls}"' if cls else ""
-    return f'<img src="{A}img/{name}-{w}.webp" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" alt="{esc(alt)}" {load} decoding="async"{c}>'
+    return f'<img src="{A}img/{name}-{w}.webp?v={VER}" srcset="{srcset}" sizes="{sizes}" width="{w}" height="{h}" alt="{esc(alt)}" {load} decoding="async"{c}>'
 
 # ---------------------------------------------------------------- plantillas
 def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="website", noindex=False):
@@ -985,6 +985,7 @@ def english():
     inbox = [
         ("Procurement", "Bank", "Endless questionnaires", "Hundreds of questions on security, continuity, incidents and subcontracting. Every bank has its own.", "Every bank, its own", "#services", "DORA Diagnostic"),
         ("Legal", "Insurer", "DORA annexes", "Audit, notification, testing and exit clauses that bind your team for years.", "To sign", "#services", "Annex support"),
+        ("Third-party risk", "Payment institution", "“We need this for the register”", "Your identifier, your service, your countries and your subcontractors, by Friday.", "By Friday", "#services", "DORA Diagnostic"),
         ("Your sales team", "Pipeline", "Stalled deals", "Until the due diligence is closed, the contract is not signed. And nobody on your team has time for this.", "On hold", "#contact", "Talk to us"),
     ]
     inbox_html = "".join(f"""<li><a href="{h}"><span class="from"><b>{esc(f)}</b><span class="sep"> · </span>{esc(o)}</span><span class="subj">{esc(s)}</span><span class="prev">{esc(p)}</span><span class="flag">{esc(fl)}</span><span class="go" aria-hidden="true">→</span><span class="go-t">{esc(g)}</span></a></li>""" for f, o, s, p, fl, h, g in inbox)
@@ -1030,10 +1031,29 @@ def english():
   {gantt(GANTT_EN, "en")}
  </div>
 </section>
+<section class="sec bg-n" id="report">
+ <div class="wrap">
+  {sh("What you get", "A report your management understands and your team can act on.", 4)}
+  <div class="g12 rep">
+   <div class="rep-txt">
+    <p class="lead">Every diagnostic ends with a one-sentence conclusion, the gaps ranked by priority and a 90-day plan with an owner and a date for each action.</p>
+    <ul class="dash"><li>Coverage by domain against DORA and against what your client will ask</li><li>The clauses that block the annex, and which counter-proposal to make</li><li>Estimated effort of the plan, in days of internal work</li></ul>
+    <a class="btn btn-o" href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">See a sample report (PDF, in Spanish) {AR}</a>
+   </div>
+   <figure class="rep-fig"><span class="stamp">Fictitious example</span>{img('informe-p1', 'Page 1 of the sample report: summary for management', '(max-width: 1020px) 80vw, 30vw', 'pg pg1')}{img('informe-p3', 'Page 3 of the sample report: results by domain', '(max-width: 1020px) 70vw, 26vw', 'pg pg2')}</figure>
+   <div class="kpis">
+    <p class="kpis-h"><span>From the sample report</span><span>Ejemplo SaaS, S.L. · fictitious company and data</span></p>
+    <div class="kp kp-cov"><p class="kp-l">Coverage against DORA</p><p class="kp-v"><span class="cif">45&nbsp;%</span><span class="to">→</span><span class="cif">58&nbsp;%</span></p><div class="bar" aria-hidden="true"><span class="now" style="width:45%"></span><span class="next" style="left:45%;width:13%"></span><span class="mk" style="left:58%"></span></div><p class="kp-n">Today, and after 30 days with the first five actions.</p></div>
+    <div class="kp"><p class="kp-l">High-priority gaps</p><p class="kp-v"><span class="cif">10</span></p><div class="sq" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i></div><p class="kp-n">Across the 12 domains reviewed.</p></div>
+    <div class="kp"><p class="kp-l">Internal work over 90 days</p><p class="kp-v"><span class="cif">17</span><span class="un">days</span></p><div class="tk" aria-hidden="true"><i></i><i></i><i class="on" style="--i:0"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:1"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:2"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:3"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:4"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:5"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:6"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:7"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:8"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:9"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:10"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:11"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:12"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:13"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:14"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:15"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:16"></i><i></i></div><p class="kp-n">Within a 90-calendar-day plan.</p></div>
+   </div>
+  </div>
+ </div>
+</section>
 <section class="why" id="why">
  <figure class="why-img">{img('criterio', 'Hands reviewing a document with a pen', '(max-width: 900px) 100vw, 42vw')}<figcaption>What gets read is not the wording: it is what backs it up.</figcaption></figure>
  <div class="why-body">
-  {sh("Why Roura Consulting", "We know what the assessor looks for.", 4, "The difference between an answer that closes the topic and one that opens ten more questions is not the wording. It is judgement.")}
+  {sh("Why Roura Consulting", "We know what the assessor looks for.", 5, "The difference between an answer that closes the topic and one that opens ten more questions is not the wording. It is judgement.")}
   <dl class="crit">
    <div><dt><span class="cif">a</span>An assessor’s eye</dt><dd>Hands-on experience assessing ICT suppliers inside the financial sector.</dd></div>
    <div><dt><span class="cif">b</span>Outcomes, not hours</dt><dd>Scope, timeline and price agreed before we start.</dd></div>
@@ -1044,7 +1064,7 @@ def english():
 </section>
 <section class="sec bg-n" id="who">
  <div class="wrap">
-  {sh("Who is behind it", "Josep Roura", 5)}
+  {sh("Who is behind it", "Josep Roura", 6)}
   <div class="g12 who">
    <div class="who-q">
     <blockquote><p>“It is almost never the technology: it is <em>how you answer, what you evidence and what you propose.</em>”</p></blockquote>
@@ -1060,24 +1080,24 @@ def english():
 <section class="sec bg-u" id="checklist">
  <div class="wrap g12 chk">
   <div class="chk-txt">
-   <p class="k">§6 · Free resource · 4-page PDF</p>
+   <p class="k">§7 · Free resource · 4-page PDF</p>
    <h2 class="h2">DORA Article 30 checklist for suppliers</h2>
    <p class="lead">The clauses your financial client must include in your contract, explained from the supplier’s point of view, with what you should have ready for each one.</p>
    <ul class="chk-inc"><li>The 9 clauses required in every contract</li><li>The 6 extra ones if you support critical or important functions</li><li>What evidence to prepare for each</li><li>A 15-minute self-assessment</li></ul>
    <div class="btns"><a class="btn btn-w" href="/en/dora-article-30-checklist-suppliers.pdf" download data-track="download_checklist_en">Download PDF {AR}</a></div>
   </div>
-  <div class="chk-fig">{img('checklist-en-p1', 'Cover of the DORA Article 30 checklist for suppliers', '(max-width: 1020px) 70vw, 30vw', 'pg pg1')}</div>
+  <div class="chk-fig">{img('checklist-en-p1', 'Cover of the DORA Article 30 checklist for suppliers', '(max-width: 1020px) 70vw, 30vw', 'pg pg1')}{img('checklist-en-p2', 'Page 2 of the checklist with the clauses explained', '(max-width: 1020px) 60vw, 24vw', 'pg pg2')}</div>
  </div>
 </section>
 <section class="sec" id="faq">
  <div class="wrap g12 faq">
-  <div class="faq-h"><p class="sh-n"><span style="color:var(--u)">§7</span> FAQ</p><h2 class="h2">What suppliers usually ask</h2></div>
+  <div class="faq-h"><p class="sh-n"><span style="color:var(--u)">§8</span> FAQ</p><h2 class="h2">What suppliers usually ask</h2></div>
   <div class="faq-l">{faq_html}</div>
  </div>
 </section>
 <section class="sec bg-t" id="contact">
  <div class="wrap g12 news">
-  <div class="news-t"><p class="k">§8 · Next step</p><h2 class="h2" style="margin:16px 0 20px">Received a DORA questionnaire or annex?</h2><p class="lead">Tell us what you were asked for and the deadline. In 30 minutes you will know what to do first. Free, no strings attached.</p>
+  <div class="news-t"><p class="k">§9 · Next step</p><h2 class="h2" style="margin:16px 0 20px">Received a DORA questionnaire or annex?</h2><p class="lead">Tell us what you were asked for and the deadline. In 30 minutes you will know what to do first. Free, no strings attached.</p>
    <ul class="why4" style="grid-template-columns:1fr;margin-top:40px"><li><b>Reply within 2 working days</b><span>Always from hola@rouraconsulting.es.</span></li><li><b>NDA from day one</b><span>Before we see anything of yours.</span></li></ul></div>
   <div class="news-f form-wrap">
    <form class="form" data-form="contacto" novalidate>
