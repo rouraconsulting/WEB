@@ -641,7 +641,7 @@ def sobre():
 <section class="cities" aria-label="Madrid y Barcelona">
  <figure>{img('madrid', 'Edificio Metrópolis, en Madrid', '(max-width: 900px) 50vw, 42vw')}<figcaption>Madrid</figcaption></figure>
  <figure>{img('barcelona', 'Edificio modernista del Eixample, en Barcelona', '(max-width: 900px) 50vw, 33vw')}<figcaption>Barcelona</figcaption></figure>
- <div class="txt"><p class="big">Desde Madrid y Barcelona, para proveedores de toda la UE.</p><p>Trabajamos en castellano, catalán e inglés, con proveedores de cualquier país que vendan a entidades financieras de la UE.</p></div>
+ <div class="txt"><p class="big">Desde Madrid y Barcelona, para proveedores que venden a la UE.</p><p>Trabajamos en castellano, catalán e inglés, con proveedores de cualquier país que vendan a entidades financieras de la UE.</p></div>
 </section>
 <section class="sec" id="quien">
  <div class="wrap">
