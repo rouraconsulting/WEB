@@ -6,7 +6,9 @@ Uso (desde la raíz del repositorio):
     python3 _fuente/build.py --base /prueba/       # copia de prueba en /prueba/, con noindex y sin sitemap
 
 El contenido (servicios, preguntas, legales) está en _fuente/contenido.py y los artículos en
-_fuente/articulos.py. Estilos, script, fotos y fuentes: _fuente/web/.
+_fuente/articulos.py. La web en inglés (/en/) es gemela de la castellana, página por página: su contenido
+está en _fuente/ingles.py y PARES dice qué página es la gemela de cuál (selector ES/EN, hreflang y sitemap).
+Si cambias un texto en castellano, cámbialo también en ingles.py. Estilos, script, fotos y fuentes: _fuente/web/.
 """
 import argparse, datetime, html, json, os, re, shutil, sys
 
@@ -15,6 +17,7 @@ HERE = os.path.join(FUENTE, "web")
 ROOT = os.path.dirname(FUENTE)
 sys.path.insert(0, FUENTE)
 import contenido as B                  # noqa: E402
+import ingles as E                     # noqa: E402
 from articulos import ARTICULOS        # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -33,7 +36,21 @@ fecha_es = B.fecha_es
 def u(p=""):
     return BASE + p.lstrip("/")
 
-PAGE = re.compile(r"^(?:$|#|\?|servicios/|blog/|checklist-art-30/|sobre/|contacto/|en/|aviso-legal\.html|privacidad\.html|cookies\.html)")
+# Cada página en castellano y su gemela en inglés: selector ES/EN, hreflang y sitemap.
+PARES = {"/": "/en/", "/servicios/": "/en/services/", "/checklist-art-30/": "/en/dora-article-30-checklist/", "/blog/": "/en/blog/",
+         "/sobre/": "/en/about/", "/contacto/": "/en/contact/", "/aviso-legal.html": "/en/legal-notice/",
+         "/privacidad.html": "/en/privacy/", "/cookies.html": "/en/cookies/"}
+PARES.update({f"/blog/{a['es']}/": f"/en/blog/{a['slug']}/" for a in E.ARTICLES})
+INVERSO = {v: k for k, v in PARES.items()}
+_ACTUAL = {"path": "/"}       # lo fija head() para que header() y footer() sepan a qué gemela enlazar
+def gemela(lang):
+    """Enlace a la misma página en el otro idioma (o a la portada si no tiene gemela)."""
+    p = _ACTUAL["path"]
+    if lang == "es":
+        return u(PARES.get(p, "/en/"))
+    return u(INVERSO.get(p, "/"))
+
+PAGE = re.compile(r"^(?:$|#|\?|servicios/|blog/|checklist-art-30/|sobre/|contacto/|en/(?!.*\.pdf)|aviso-legal\.html|privacidad\.html|cookies\.html)")
 def fix(s):
     """En una copia de prueba, lleva los enlaces internos a esa copia (PDF y feed se quedan en la raíz)."""
     if not PREVIEW:
@@ -117,7 +134,7 @@ def write(path, content):
 def booking(lang="es"):
     if B.BOOKING_URL:
         return B.BOOKING_URL
-    return u("contacto/?motivo=llamada") if lang == "es" else u("en/#contact")
+    return u("contacto/?motivo=llamada") if lang == "es" else u("en/contact/?motivo=llamada")
 
 AR = '<span class="ar" aria-hidden="true">→</span>'
 
@@ -137,12 +154,18 @@ def img(name, alt, sizes="100vw", cls="", eager=False):
 
 # ---------------------------------------------------------------- plantillas
 def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="website", noindex=False):
+    _ACTUAL["path"] = path
     canonical = SITE + "/" + path.lstrip("/")
     ld = "".join('<script type="application/ld+json">' + json.dumps(b, ensure_ascii=False) + "</script>\n" for b in (jsonld or []))
     robots = '<meta name="robots" content="noindex">\n' if (PREVIEW or noindex) else ""
     alt = ""
-    if not PREVIEW and path in ("/", "/en/"):
-        alt = f'<link rel="alternate" hreflang="es" href="{SITE}/">\n<link rel="alternate" hreflang="en" href="{SITE}/en/">\n<link rel="alternate" hreflang="x-default" href="{SITE}/">\n'
+    if not PREVIEW and (path in PARES or path in INVERSO):
+        es_p = path if path in PARES else INVERSO[path]
+        en_p = PARES[es_p]
+        alt = (f'<link rel="alternate" hreflang="es" href="{SITE}{es_p}">\n<link rel="alternate" hreflang="en" href="{SITE}{en_p}">\n'
+               f'<link rel="alternate" hreflang="x-default" href="{SITE}{es_p}">\n')
+    feed_l = ('<link rel="alternate" type="application/rss+xml" title="Roura Consulting blog" href="/en/blog/feed.xml">' if lang == "en"
+              else '<link rel="alternate" type="application/rss+xml" title="Blog de Roura Consulting" href="/blog/feed.xml">')
     og_img = SITE + ("/assets/img/og-image-en.png" if lang == "en" else "/assets/img/og-image.png")
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
@@ -160,7 +183,7 @@ def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="webs
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="alternate" type="application/rss+xml" title="Blog de Roura Consulting" href="/blog/feed.xml">
+{feed_l}
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Roura Consulting">
@@ -179,25 +202,28 @@ def head(title, desc, path, lang="es", og_title=None, jsonld=None, og_type="webs
 """
 
 NAV_ES = [("Servicios", "servicios/"), ("Blog", "blog/"), ("Checklist", "checklist-art-30/"), ("Nosotros", "sobre/"), ("Contacto", "contacto/")]
+NAV_EN = [("Services", "en/services/"), ("Blog", "en/blog/"), ("Checklist", "en/dora-article-30-checklist/"), ("About", "en/about/"), ("Contact", "en/contact/")]
 
 def header(active="", lang="es", lang_href=None, progress=False):
     if lang == "en":
-        items = [("Services", "#services"), ("How we work", "#how"), ("Checklist", "#checklist"), ("FAQ", "#faq"), ("Contact", "#contact")]
-        links = "".join(f'<a href="{h}">{t}</a>' for t, h in items)
-        links += f'<a class="lang" href="{u()}" hreflang="es" lang="es" title="Versión en español">Español</a>'
+        links = ""
+        for t, h in NAV_EN:
+            cur = ' aria-current="page"' if active == h else ""
+            links += f'<a href="{u(h)}"{cur}>{t}</a>'
+        links += f'<a class="lang" href="{lang_href or gemela("en")}" hreflang="es" lang="es" title="Versión en español">ES</a>'
         links += f'<a class="btn btn-u btn-sm" href="{booking("en")}" data-track="click_booking">Book 30 min {AR}</a>'
-        home, label, aria = u("en/"), "Menu", "Main"
+        home, label, aria, home_l = u("en/"), "Menu", "Main", "Roura Consulting, home"
     else:
         links = ""
         for t, h in NAV_ES:
             cur = ' aria-current="page"' if active == h else ""
             links += f'<a href="{u(h)}"{cur}>{t}</a>'
-        links += f'<a class="lang" href="{lang_href or u("en/")}" hreflang="en" lang="en" title="English version">EN</a>'
+        links += f'<a class="lang" href="{lang_href or gemela("es")}" hreflang="en" lang="en" title="English version">EN</a>'
         links += f'<a class="btn btn-u btn-sm" href="{booking()}" data-track="click_booking">Reserva 30 min {AR}</a>'
-        home, label, aria = u(), "Menú", "Principal"
+        home, label, aria, home_l = u(), "Menú", "Principal", "Roura Consulting, inicio"
     return f"""<header class="hd">
  <div class="wrap">
-  <a class="brand" href="{home}" aria-label="Roura Consulting, inicio"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="150" height="28"></a>
+  <a class="brand" href="{home}" aria-label="{home_l}"><img src="/assets/img/roura-consulting-horizontal-color.svg" alt="Roura Consulting" width="150" height="28"></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="lbl">{label}</span><span class="bars" aria-hidden="true"><i></i><i></i></span></button>
   <nav class="nav" id="menu" aria-label="{aria}">{links}</nav>
  </div>{'<div class="progress" aria-hidden="true"><span></span></div>' if progress else ''}
@@ -208,7 +234,7 @@ def header(active="", lang="es", lang_href=None, progress=False):
 def cookie_banner(lang="es"):
     if lang == "en":
         return f"""<div class="cookie" id="cookie-banner" role="dialog" aria-label="Cookies" hidden>
- <p><b>Cookies</b>We use Google Analytics cookies to learn how many people visit the site and which pages help them. They are only set if you accept. You can change your mind at any time under “Cookie settings”. <a href="{u('cookies.html')}">More information</a>.</p>
+ <p><b>Cookies</b>We use Google Analytics cookies to learn how many people visit the site and which pages they find useful. They are only set if you accept. You can change your mind at any time under “Cookie settings”. <a href="{u('en/cookies/')}">More information</a>.</p>
  <div class="b"><button class="btn btn-ow" type="button" data-consent="denied">Reject</button><button class="btn btn-u" type="button" data-consent="granted">Accept</button></div>
 </div>"""
     return f"""<div class="cookie" id="cookie-banner" role="dialog" aria-label="Cookies" hidden>
@@ -224,20 +250,25 @@ def footer(lang="es", cta=True):
             pre = f"""<div class="ft-cta"><div class="wrap g12">
   <p class="k" style="grid-column:1/-1">Next step</p>
   <h2 class="h2">Received a DORA questionnaire or annex?</h2>
-  <p class="lead">Tell us what you were asked for and the deadline. In 30 minutes you will know what to do first. Free, no strings attached.</p>
-  <div class="btns"><a class="btn btn-w" href="{booking('en')}" data-track="click_booking">Book a 30-min call {AR}</a></div>
+  <p class="lead">Tell us what you were asked for and the deadline. In 30 minutes you will know what to do first. Free and with no commitment.</p>
+  <div class="btns"><a class="btn btn-w" href="{booking('en')}" data-track="click_booking">Book a 30-min call {AR}</a><a class="btn btn-ow" href="{u('en/contact/')}">Write to us</a></div>
+  <ul class="ft-prom">
+   <li><b>Reply within 2 working days</b><span>Always from hola@rouraconsulting.es, no middlemen.</span></li>
+   <li><b>Fixed proposal within 48 hours</b><span>Scope, price and delivery date before we start.</span></li>
+   <li><b>Confidentiality from day one</b><span>We sign an NDA before we see anything of yours.</span></li>
+  </ul>
  </div></div>"""
         return f"""</main>
 <footer class="ft on-dark">
 {pre}<div class="ft-main"><div class="wrap">
   <div class="ft-tag"><p>On the supplier’s side.</p><img src="/assets/img/roura-consulting-horizontal-inverso.svg" alt="Roura Consulting" width="170" height="32" loading="lazy"></div>
   <div class="ft-cols">
-   <div><h4>Services</h4><ul><li><a href="#services">DORA Diagnostic</a></li><li><a href="#services">Questionnaire kit</a></li><li><a href="#services">Fractional GRC</a></li></ul></div>
-   <div><h4>Resources</h4><ul><li><a href="/en/dora-article-30-checklist-suppliers.pdf" data-track="download_checklist_en">Article 30 checklist</a></li><li><a href="{u('blog/')}">Blog (Spanish)</a></li></ul></div>
-   <div><h4>Company</h4><ul><li><a href="{u()}" hreflang="es">Español</a></li><li><a href="#contact">Contact</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
-   <div><h4>Contact</h4><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Madrid and Barcelona</li></ul></div>
+   <div><h4>Services</h4><ul><li><a href="{u('en/services/#diagnostic')}">DORA Diagnostic</a></li><li><a href="{u('en/services/#kit')}">Questionnaire kit</a></li><li><a href="{u('en/services/#annex')}">DORA annex support</a></li><li><a href="{u('en/services/#grc')}">Fractional GRC</a></li></ul></div>
+   <div><h4>Resources</h4><ul><li><a href="{u('en/blog/')}">Blog</a></li><li><a href="{u('en/dora-article-30-checklist/')}">Article 30 checklist</a></li><li><a href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Sample report (Spanish)</a></li><li><a href="{u('en/dora-article-30-checklist/#updates')}">Email updates</a></li></ul></div>
+   <div><h4>Roura Consulting</h4><ul><li><a href="{u('en/about/')}">About</a></li><li><a href="{u('en/contact/')}">Contact</a></li><li><a href="{gemela('en')}" hreflang="es">Español</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
+   <div><h4>Write to us</h4><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Madrid and Barcelona</li></ul></div>
   </div>
-  <div class="ft-bot"><span>© {year} Roura Consulting · Madrid and Barcelona</span><span><a href="{u('aviso-legal.html')}">Legal notice</a><span class="sep">·</span><a href="{u('privacidad.html')}">Privacy</a><span class="sep">·</span><a href="{u('cookies.html')}">Cookies</a><span class="sep">·</span><button class="linkbtn" type="button" data-cookie-settings>Cookie settings</button><span class="sep">·</span><a href="{u('aviso-legal.html#fotos')}">Photo credits</a></span></div>
+  <div class="ft-bot"><span>© {year} Roura Consulting · Madrid and Barcelona</span><span><a href="{u('en/legal-notice/')}">Legal notice</a><span class="sep">·</span><a href="{u('en/privacy/')}">Privacy</a><span class="sep">·</span><a href="{u('en/cookies/')}">Cookies</a><span class="sep">·</span><button class="linkbtn" type="button" data-cookie-settings>Cookie settings</button><span class="sep">·</span><a href="{u('en/legal-notice/#photos')}">Photo credits</a></span></div>
  </div></div>
 </footer>
 {cookie_banner("en")}
@@ -264,7 +295,7 @@ def footer(lang="es", cta=True):
   <div class="ft-cols">
    <div><h4>Servicios</h4><ul><li><a href="{u('servicios/#diagnostico')}">Diagnóstico DORA</a></li><li><a href="{u('servicios/#kit')}">Kit de cuestionarios</a></li><li><a href="{u('servicios/#anexo')}">Apoyo en el anexo DORA</a></li><li><a href="{u('servicios/#grc')}">GRC a tiempo parcial</a></li></ul></div>
    <div><h4>Recursos</h4><ul><li><a href="{u('blog/')}">Blog</a></li><li><a href="{u('checklist-art-30/')}">Checklist del art. 30</a></li><li><a href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">Informe de muestra</a></li><li><a href="{u('checklist-art-30/#novedades')}">Novedades por email</a></li></ul></div>
-   <div><h4>Roura Consulting</h4><ul><li><a href="{u('sobre/')}">Nosotros</a></li><li><a href="{u('contacto/')}">Contacto</a></li><li><a href="{u('en/')}" hreflang="en">English</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
+   <div><h4>Roura Consulting</h4><ul><li><a href="{u('sobre/')}">Nosotros</a></li><li><a href="{u('contacto/')}">Contacto</a></li><li><a href="{gemela('es')}" hreflang="en">English</a></li><li><a href="{LINKEDIN}" rel="noopener">LinkedIn</a></li></ul></div>
    <div><h4>Escríbenos</h4><ul><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Madrid y Barcelona</li></ul></div>
   </div>
   <div class="ft-bot"><span>© {year} Roura Consulting · Madrid y Barcelona</span><span><a href="{u('aviso-legal.html')}">Aviso legal</a><span class="sep">·</span><a href="{u('privacidad.html')}">Privacidad</a><span class="sep">·</span><a href="{u('cookies.html')}">Cookies</a><span class="sep">·</span><button class="linkbtn" type="button" data-cookie-settings>Configurar cookies</button><span class="sep">·</span><a href="{u('aviso-legal.html#fotos')}">Créditos de las fotos</a></span></div>
@@ -285,14 +316,31 @@ def sh(label, title, n=None, lead=None, more=None, tid=None, h="h2"):
         out += f'<p class="sh-more">{more}</p>'
     return out + "</header>"
 
-def crumbs(items):
+def crumbs(items, lang="es"):
     parts = []
     for t, h in items:
         parts.append(f'<a href="{h}">{esc(t)}</a>' if h else f'<span aria-current="page">{esc(t)}</span>')
-    return '<nav class="crumbs" aria-label="Migas de pan">' + '<span aria-hidden="true">/</span>'.join(parts) + "</nav>"
+    label = "Breadcrumb" if lang == "en" else "Migas de pan"
+    return f'<nav class="crumbs" aria-label="{label}">' + '<span aria-hidden="true">/</span>'.join(parts) + "</nav>"
 
 # ---------------------------------------------------------------- piezas compartidas
 def form_novedades(origen, lang="es"):
+    if lang == "en":
+        return f"""<div class="form-wrap">
+<form class="form" data-form="novedades" novalidate>
+ <input type="hidden" name="origen" value="{esc(origen)}">
+ <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+ <div class="two">
+  <div class="field"><label for="n-nombre-{origen}">Name</label><input id="n-nombre-{origen}" type="text" name="nombre" autocomplete="name" required></div>
+  <div class="field"><label for="n-email-{origen}">Work email</label><input id="n-email-{origen}" type="email" name="email" autocomplete="email" required></div>
+ </div>
+ <label class="check"><input type="checkbox" name="novedades" required> <span>I would like to receive DORA updates for suppliers by email (at most once a month). I can unsubscribe at any time.</span></label>
+ <label class="check"><input type="checkbox" name="privacidad" required> <span>I have read the <a href="{u('en/privacy/')}">privacy policy</a>.</span></label>
+ <div><button class="btn btn-u" type="submit">Sign me up</button></div>
+ <p class="legal-mini">{fix(E.LEGAL_MINI)}</p>
+</form>
+<div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
+</div>"""
     return f"""<div class="form-wrap">
 <form class="form" data-form="novedades" novalidate>
  <input type="hidden" name="origen" value="{esc(origen)}">
@@ -363,29 +411,38 @@ CV_SVG = {"dora-no-es-tu-reglamento": _svg_vias, "funcion-esencial-o-importante"
           "registro-de-informacion-datos-proveedor": _svg_datos, "proveedores-criticos-dora-2027": _svg_criticos}
 
 def cover(a, i=0, big_cls=""):
-    c = CV_COLOR.get(a["slug"], "")
-    fig = CV_SVG[a["slug"]]() if a["slug"] in CV_SVG else ""
+    k = a.get("es", a["slug"])          # los artículos en inglés usan la portada de su gemelo
+    c = CV_COLOR.get(k, "")
+    fig = CV_SVG[k]() if k in CV_SVG else ""
     return (f'<div class="cv {c}" aria-hidden="true"><span class="k">{esc(a["category"])}</span>'
             f'<svg class="cv-d" viewBox="0 0 240 150" preserveAspectRatio="xMaxYMin meet" focusable="false">{fig}</svg>'
             f'<span class="big cif{big_cls}">{esc(a["big"])}</span></div>')
 
-def post_card(a, i):
-    return f"""<a class="pc" href="{u('blog/' + a['slug'] + '/')}">
+def _blog(a, lang):
+    return u(("en/blog/" if lang == "en" else "blog/") + a["slug"] + "/")
+
+def _meta(a, lang):
+    if lang == "en":
+        return f"{E.date_en(a['date'])} · {a['minutes']} min read"
+    return f"{fecha_es(a['date'])} · {a['minutes']} min de lectura"
+
+def post_card(a, i, lang="es"):
+    return f"""<a class="pc" href="{_blog(a, lang)}">
  {cover(a, i)}
- <h3>{esc(a['card'])}</h3><p>{esc(a['desc'])}</p><p class="m">{fecha_es(a['date'])} · {a['minutes']} min de lectura</p>
+ <h3>{esc(a['card'])}</h3><p>{esc(a['desc'])}</p><p class="m">{_meta(a, lang)}</p>
 </a>"""
 
-def post_feature(a, i=0):
-    return f"""<a class="pf" href="{u('blog/' + a['slug'] + '/')}">
+def post_feature(a, i=0, lang="es"):
+    return f"""<a class="pf" href="{_blog(a, lang)}">
  {cover(a, i)}
- <h3>{esc(a['card'])}</h3><p>{esc(a['desc'])}</p><p class="m">{esc(a['category'])} · {fecha_es(a['date'])} · {a['minutes']} min de lectura</p>
+ <h3>{esc(a['card'])}</h3><p>{esc(a['desc'])}</p><p class="m">{esc(a['category'])} · {_meta(a, lang)}</p>
 </a>"""
 
-def post_list(arts, start=1, desc=False):
+def post_list(arts, start=1, desc=False, lang="es"):
     out = ""
     for a in arts:
         d = f'<p class="d">{esc(a["desc"])}</p>' if desc else ""
-        out += f"""<a href="{u('blog/' + a['slug'] + '/')}"><span class="n cif">{esc(a['big'])}</span><h3>{esc(a['card'])}</h3>{d}<span class="m">{esc(a['category'])} · {a['minutes']} min</span></a>"""
+        out += f"""<a href="{_blog(a, lang)}"><span class="n cif">{esc(a['big'])}</span><h3>{esc(a['card'])}</h3>{d}<span class="m">{esc(a['category'])} · {a['minutes']} min</span></a>"""
     return f'<div class="pl">{out}</div>'
 
 def doc_es():
@@ -487,13 +544,13 @@ SVC_ES = [
      "6+", "meses", "Hasta 10 h al mes"),
 ]
 SVC_EN = [
-    ("services", "Start here", "DORA Diagnostic", "Know exactly what your client will ask for, what you are missing and what to do first.",
+    ("diagnostic", "Start here", "DORA Diagnostic", "Know exactly what your client will ask for, what you are missing and what to do first.",
      ["Review of your contracts against Article 30", "Questionnaire mapped to DORA and ISO 27001", "Prioritised gap matrix", "Report and 90-day action plan"],
      "2–3", "weeks", "4–6 h of your team’s time"),
-    ("services", "Reusable", "Questionnaire and evidence kit", "Answer once and reuse it with the next bank.",
+    ("kit", "Reusable", "Questionnaire and evidence kit", "Answer once and reuse it with the next bank.",
      ["Tailored answer library", "Baseline policies: security, continuity, incidents, subcontracting and exit", "Evidence index", "Data sheet for your client’s register of information"],
      "2–3", "weeks", "Also as a bundle with the diagnostic"),
-    ("services", "Ongoing", "Fractional GRC", "Your external third-party risk lead, without a new hire.",
+    ("grc", "Ongoing", "Fractional GRC", "Your external third-party risk lead, without a new hire.",
      ["New questionnaires and requests", "Evidence kept up to date", "Support during your clients’ audits", "Quarterly report for management"],
      "6+", "months", "Up to 10 h a month"),
 ]
@@ -505,7 +562,7 @@ def svc_ledger(items, lang="es"):
         if lang == "es":
             link = f'<a class="lk" href="{u("servicios/#" + sid)}">Detalle {AR}</a>'
         else:
-            link = ""
+            link = f'<a class="lk" href="{u("en/services/#" + sid)}">Details {AR}</a>'
         rows += f"""<article class="led{first}">
     <p class="led-n"><span class="cif">{n:02d}</span><span class="tag">{esc(tag)}</span></p>
     <div class="led-t"><h3>{esc(name)}</h3><p>{esc(pitch)}</p></div>
@@ -971,36 +1028,32 @@ def articulo(a):
     out += footer()
     write(f"/blog/{a['slug']}/index.html", out)
 
-# ---------------------------------------------------------------- inglés
+# ---------------------------------------------------------------- inglés (gemela de cada página en castellano)
+INBOX_EN = [
+    ("Procurement", "Bank", "A 200-question questionnaire", "Security, continuity, incidents, subcontracting… and two weeks to answer.", "Deadline: 2 weeks", "en/services/#diagnostic", "DORA Diagnostic"),
+    ("Legal", "Insurer", "A DORA annex to sign", "Audit, exit and incident assistance clauses that bind you for years.", "To sign", "en/blog/critical-or-important-function/", "9 clauses or 15?"),
+    ("Third-party risk", "Payment institution", "“We need this data for the register”", "Your identifier, your service, your countries and your subcontractors, by Friday.", "By Friday", "en/blog/register-of-information-supplier-data/", "The six data points"),
+    ("Audit", "Bank", "An audit notice", "Rights of access and inspection: how to organise them without spending the year hosting auditors.", "Advance notice", "en/blog/dora-audit-rights/", "What to propose"),
+]
+
 def english():
-    faq = [
-        ("Does DORA apply to my company?", "DORA applies to financial entities, but they must pass contractual and control requirements on to their ICT suppliers. If your client is an EU financial entity, they will ask you anyway."),
-        ("I already have ISO 27001 or SOC 2. Does it help?", "It saves a lot of work. We start from what you have and focus on what DORA adds: subcontracting, exit, incident assistance, access and audit, data location and testing."),
-        ("Do you certify that I comply with DORA?", "No, and nobody should promise that: the regulated entity is your client. We prepare you to pass their assessment with solid answers, evidence and contracts."),
-        ("How much of my team's time do you need?", "About 4–6 hours for the diagnostic: kick-off, two interviews and the closing session."),
-        ("How do you handle our information?", "We sign an NDA from day one and work in your own secure workspace. We only use enterprise AI tools that do not train on your data, and a consultant reviews everything."),
-        ("Do you work outside Spain?", "Yes, in English, Spanish and Catalan, with suppliers from any country that sell to EU financial entities."),
-    ]
-    faq_html = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in faq)
-    inbox = [
-        ("Procurement", "Bank", "Endless questionnaires", "Hundreds of questions on security, continuity, incidents and subcontracting. Every bank has its own.", "Every bank, its own", "#services", "DORA Diagnostic"),
-        ("Legal", "Insurer", "DORA annexes", "Audit, notification, testing and exit clauses that bind your team for years.", "To sign", "#services", "Annex support"),
-        ("Third-party risk", "Payment institution", "“We need this for the register”", "Your identifier, your service, your countries and your subcontractors, by Friday.", "By Friday", "#services", "DORA Diagnostic"),
-        ("Your sales team", "Pipeline", "Stalled deals", "Until the due diligence is closed, the contract is not signed. And nobody on your team has time for this.", "On hold", "#contact", "Talk to us"),
-    ]
-    inbox_html = "".join(f"""<li><a href="{h}"><span class="from"><b>{esc(f)}</b><span class="sep"> · </span>{esc(o)}</span><span class="subj">{esc(s)}</span><span class="prev">{esc(p)}</span><span class="flag">{esc(fl)}</span><span class="go" aria-hidden="true">→</span><span class="go-t">{esc(g)}</span></a></li>""" for f, o, s, p, fl, h, g in inbox)
+    A_EN = E.ARTICLES
+    faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "en", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in E.FAQ]}
+    faq_html = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in E.FAQ)
+    inbox_html = "".join(f"""<li><a href="{u(h)}"><span class="from"><b>{esc(f)}</b><span class="sep"> · </span>{esc(o)}</span><span class="subj">{esc(s)}</span><span class="prev">{esc(p)}</span><span class="flag">{esc(fl)}</span><span class="go" aria-hidden="true">→</span><span class="go-t">{esc(g)}</span></a></li>""" for f, o, s, p, fl, h, g in INBOX_EN)
     out = head("Roura Consulting · DORA, from the supplier side",
                "We prepare technology suppliers to pass the DORA due diligence of banks, insurers and payment institutions. Diagnostic in 2–3 weeks at a fixed price.",
-               "/en/", lang="en", jsonld=[B.ORG])
+               "/en/", lang="en", jsonld=[B.ORG, faq_ld], og_title="Pass your financial client’s DORA due diligence")
     out += header(lang="en")
-    out += f"""<section class="hero">
+    out += f"""<section class="hero rise">
  <div class="wrap">
   <div class="hero-top"><span><span class="dot" aria-hidden="true"></span><b>Roura Consulting</b> · DORA, from the supplier side</span><span class="r">Madrid · Barcelona — English, castellano, català</span></div>
   <h1 class="h1">Pass your financial<br class="d"> client’s DORA<br class="d"> due diligence<span class="u">.</span></h1>
   <div class="g12 hero-grid">
    <div class="hero-txt">
-    <p class="lead">We help SaaS companies, MSPs and technology suppliers answer the questionnaires, audits and contract annexes that banks, insurers and payment institutions now require. No GRC hire, in weeks, at a fixed price.</p>
-    <div class="btns"><a class="btn btn-u" href="{booking('en')}" data-track="click_booking">Book a 30-min call {AR}</a><a class="lk" href="#checklist">Get the Article 30 checklist</a></div>
+    <p class="lead">We prepare SaaS companies, MSPs and technology suppliers to answer the questionnaires, audits and annexes that banks, insurers and payment institutions require of them. No GRC hire, in weeks and at a fixed price.</p>
+    <div class="btns"><a class="btn btn-u" href="{booking('en')}" data-track="click_booking">Book a 30-min call {AR}</a><a class="lk" href="{u('en/dora-article-30-checklist/')}">Download the Article 30 checklist</a></div>
     <ul class="hero-facts"><li><b>2–3 weeks</b>diagnostic</li><li><b>Fixed price</b>in the proposal</li><li><b>3 languages</b>English, Spanish, Catalan</li></ul>
    </div>
    <div class="hero-doc">{doc_en()}</div>
@@ -1009,28 +1062,32 @@ def english():
 </section>
 {mesa("en")}
 {cubre("en")}
+
 <section class="sec" id="problem">
  <div class="wrap">
-  {sh("The problem", "DORA belongs to the bank. The work lands on you.", 1, "Since January 2025, EU financial entities answer to their supervisor for the risk of their technology suppliers. That work ends up in your inbox.")}
+  {sh("The problem", "DORA belongs to the bank. The work lands on you.", 1, "Since January 2025, EU financial entities answer to their supervisor for the risk of their technology suppliers. That work lands in your inbox in four ways.")}
   <ol class="inbox">{inbox_html}</ol>
  </div>
 </section>
+
 <section class="sec bg-n" id="services">
  <div class="wrap">
-  {sh("Services", "Fixed-scope packages. No hourly billing.", 2)}
+  {sh("Services", "Fixed-scope packages. No hourly billing.", 2, more=f'<a class="lk" href="{u("en/services/")}">See the services in detail {AR}</a>')}
   {svc_ledger(SVC_EN, "en")}
   <div class="svc-also"><p class="k">Also</p><div class="ps">
-   <p><b>Extended DORA + ISO 27001 Diagnostic</b>The diagnostic plus a check against Annex A of ISO/IEC 27001:2022 and a roadmap towards certification.</p>
-   <p><b>DORA annex support</b>An operational review of the clauses and workable counter-proposals. Legal drafting is done by a partner lawyer, who invoices separately.</p>
+   <p><b>Extended DORA + ISO 27001 Diagnostic</b>The diagnostic plus a check against Annex A of ISO/IEC 27001:2022 and a roadmap towards certification. <a class="lk" href="{u('en/services/#extended')}">See</a></p>
+   <p><b>DORA annex support</b>An operational review of the clauses and workable counter-proposals. Legal drafting is done by a partner lawyer, who invoices separately. <a class="lk" href="{u('en/services/#annex')}">See</a></p>
   </div></div>
  </div>
 </section>
+
 <section class="sec" id="how">
  <div class="wrap">
   {sh("How we work", "From the first call to the report in 2–3 weeks.", 3)}
   {gantt(GANTT_EN, "en")}
  </div>
 </section>
+
 <section class="sec bg-n" id="report">
  <div class="wrap">
   {sh("What you get", "A report your management understands and your team can act on.", 4)}
@@ -1043,7 +1100,7 @@ def english():
    <figure class="rep-fig"><span class="stamp">Fictitious example</span>{img('informe-p1', 'Page 1 of the sample report: summary for management', '(max-width: 1020px) 80vw, 30vw', 'pg pg1')}{img('informe-p3', 'Page 3 of the sample report: results by domain', '(max-width: 1020px) 70vw, 26vw', 'pg pg2')}</figure>
    <div class="kpis">
     <p class="kpis-h"><span>From the sample report</span><span>Ejemplo SaaS, S.L. · fictitious company and data</span></p>
-    <div class="kp kp-cov"><p class="kp-l">Coverage against DORA</p><p class="kp-v"><span class="cif">45&nbsp;%</span><span class="to">→</span><span class="cif">58&nbsp;%</span></p><div class="bar" aria-hidden="true"><span class="now" style="width:45%"></span><span class="next" style="left:45%;width:13%"></span><span class="mk" style="left:58%"></span></div><p class="kp-n">Today, and after 30 days with the first five actions.</p></div>
+    <div class="kp kp-cov"><p class="kp-l">Coverage against DORA</p><p class="kp-v"><span class="cif">45%</span><span class="to">→</span><span class="cif">58%</span></p><div class="bar" aria-hidden="true"><span class="now" style="width:45%"></span><span class="next" style="left:45%;width:13%"></span><span class="mk" style="left:58%"></span></div><p class="kp-n">Today, and after 30 days with the first five actions.</p></div>
     <div class="kp"><p class="kp-l">High-priority gaps</p><p class="kp-v"><span class="cif">10</span></p><div class="sq" aria-hidden="true"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i></div><p class="kp-n">Across the 12 domains reviewed.</p></div>
     <div class="kp"><p class="kp-l">Internal work over 90 days</p><p class="kp-v"><span class="cif">17</span><span class="un">days</span></p><div class="tk" aria-hidden="true"><i></i><i></i><i class="on" style="--i:0"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:1"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:2"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:3"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:4"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:5"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:6"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:7"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:8"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:9"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:10"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:11"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:12"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:13"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:14"></i><i></i><i></i><i></i><i></i><i></i><i class="on" style="--i:15"></i><i></i><i></i><i></i><i></i><i class="on" style="--i:16"></i><i></i></div><p class="kp-n">Within a 90-calendar-day plan.</p></div>
    </div>
@@ -1055,16 +1112,24 @@ def english():
  <div class="why-body">
   {sh("Why Roura Consulting", "We know what the assessor looks for.", 5, "The difference between an answer that closes the topic and one that opens ten more questions is not the wording. It is judgement.")}
   <dl class="crit">
-   <div><dt><span class="cif">a</span>An assessor’s eye</dt><dd>Hands-on experience assessing ICT suppliers inside the financial sector.</dd></div>
+   <div><dt><span class="cif">a</span>An assessor’s eye</dt><dd>Experience assessing ICT suppliers inside the financial sector.</dd></div>
    <div><dt><span class="cif">b</span>Outcomes, not hours</dt><dd>Scope, timeline and price agreed before we start.</dd></div>
    <div><dt><span class="cif">c</span>Proportionate</dt><dd>What your client requires, done well. No paperwork you will never use.</dd></div>
    <div><dt><span class="cif">d</span>Neutral</dt><dd>We work with your platform (Vanta, Drata or another) or with none.</dd></div>
   </dl>
  </div>
 </section>
+
+<section class="sec" id="blog">
+ <div class="wrap">
+  {sh("From the blog", "What suppliers ask us.", 6, more=f'<a class="lk" href="{u("en/blog/")}">All articles {AR}</a>')}
+  <div class="posts-f">{post_feature(A_EN[0], lang="en")}{post_list(A_EN[1:4], lang="en")}</div>
+ </div>
+</section>
+
 <section class="sec bg-n" id="who">
  <div class="wrap">
-  {sh("Who is behind it", "Josep Roura", 6)}
+  {sh("Who is behind it", "Josep Roura", 7)}
   <div class="g12 who">
    <div class="who-q">
     <blockquote><p>“It is almost never the technology: it is <em>how you answer, what you evidence and what you propose.</em>”</p></blockquote>
@@ -1072,51 +1137,366 @@ def english():
    </div>
    <div class="who-bio">
     <p>ICT third-party risk and DORA specialist, with experience assessing technology suppliers in the financial sector. BEng in Telecommunication Network Engineering (Universitat Pompeu Fabra).</p>
-    <p>I founded Roura Consulting to help the other side of the table: the suppliers who have to pass those assessments. <a class="lk" href="{LINKEDIN}" rel="noopener">Follow us on LinkedIn</a></p>
+    <p>I founded Roura Consulting to help the other side of the table: the suppliers who have to pass those assessments. <a class="lk" href="{u('en/about/')}">How we work and who with</a></p>
    </div>
   </div>
  </div>
 </section>
+
 <section class="sec bg-u" id="checklist">
  <div class="wrap g12 chk">
   <div class="chk-txt">
-   <p class="k">§7 · Free resource · 4-page PDF</p>
+   <p class="k">§8 · Free resource · 4-page PDF</p>
    <h2 class="h2">DORA Article 30 checklist for suppliers</h2>
    <p class="lead">The clauses your financial client must include in your contract, explained from the supplier’s point of view, with what you should have ready for each one.</p>
    <ul class="chk-inc"><li>The 9 clauses required in every contract</li><li>The 6 extra ones if you support critical or important functions</li><li>What evidence to prepare for each</li><li>A 15-minute self-assessment</li></ul>
-   <div class="btns"><a class="btn btn-w" href="/en/dora-article-30-checklist-suppliers.pdf" download data-track="download_checklist_en">Download PDF {AR}</a></div>
+   <div class="btns"><a class="btn btn-w" href="/en/dora-article-30-checklist-suppliers.pdf" download data-track="download_checklist_en">Download PDF {AR}</a><a class="lk" href="{u('en/dora-article-30-checklist/')}">What is included</a></div>
   </div>
   <div class="chk-fig">{img('checklist-en-p1', 'Cover of the DORA Article 30 checklist for suppliers', '(max-width: 1020px) 70vw, 30vw', 'pg pg1')}{img('checklist-en-p2', 'Page 2 of the checklist with the clauses explained', '(max-width: 1020px) 60vw, 24vw', 'pg pg2')}</div>
  </div>
 </section>
+
 <section class="sec" id="faq">
  <div class="wrap g12 faq">
-  <div class="faq-h"><p class="sh-n"><span style="color:var(--u)">§8</span> FAQ</p><h2 class="h2">What suppliers usually ask</h2></div>
+  <div class="faq-h"><p class="sh-n"><span style="color:var(--u)">§9</span> Frequently asked questions</p><h2 class="h2">What suppliers usually ask</h2></div>
   <div class="faq-l">{faq_html}</div>
  </div>
 </section>
-<section class="sec bg-t" id="contact">
+"""
+    out += footer("en")
+    write("/en/index.html", out)
+
+def services_en():
+    S = E.SERVICES
+    toc = "".join(f'<a href="#{s["id"]}">{esc(s["name"])}</a>' for s in S)
+    bloques = ""
+    for i, s in enumerate(S):
+        inc = "".join(f"<li>{esc(x)}</li>" for x in s["includes"])
+        fig = ""
+        if s["id"] == "annex":
+            fig = f'<figure class="sv-fig">{img("firma", "Hand signing a contract with a fountain pen", "(max-width: 1020px) 100vw, 60vw")}</figure>'
+        bloques += f"""<section class="sv" id="{s['id']}" aria-labelledby="t-{s['id']}">
+   <div class="sv-top"><p class="k">{esc(s['tag'])}</p><span class="cif" aria-hidden="true">{i + 1:02d}</span></div>
+   <h2 class="h2" id="t-{s['id']}">{esc(s['name'])}</h2>
+   <p class="lead">{esc(s['pitch'])}</p>
+   {fig}
+   <div class="sv-g">
+    <div><h3>Who it is for</h3><p class="para">{esc(s['para'])}</p></div>
+    <div><h3>What is included</h3><ul class="dash">{inc}</ul></div>
+    <dl class="spec"><div><dt>Timeline</dt><dd>{esc(s['time'])}</dd></div><div><dt>Your team’s time</dt><dd>{esc(s['team'])}</dd></div><div><dt>Good to know</dt><dd>{esc(s['note'])}</dd></div></dl>
+   </div>
+   <div class="btns"><a class="btn btn-u" href="{booking('en')}" data-track="click_booking">Let’s talk for 30 min {AR}</a></div>
+  </section>
+"""
+    rows = "".join(f'<tr><td><a href="#{s["id"]}">{esc(s["name"])}</a></td><td>{esc(s["time"])}</td><td>{esc(s["team"])}</td></tr>' for s in S)
+    ld = [{"@context": "https://schema.org", "@type": "OfferCatalog", "name": "Roura Consulting services", "itemListElement": [
+        {"@type": "Offer", "itemOffered": {"@type": "Service", "name": s["name"], "description": s["pitch"], "provider": {"@id": SITE + "/#org"}}} for s in S]}]
+    out = head("DORA services for technology suppliers · Roura Consulting",
+               "DORA Diagnostic, questionnaire and evidence kit, DORA annex support and fractional GRC. Clear scope and timelines for suppliers selling to financial entities.",
+               "/en/services/", lang="en", jsonld=ld)
+    out += header("en/services/", lang="en")
+    out += f"""<section class="ph">
+ <div class="wrap g12">
+  {crumbs([("Home", u("en/")), ("Services", None)], "en")}
+  <p class="k">Services · 5 packages</p>
+  <h1 class="h1">Fixed packages to pass your client’s assessment.</h1>
+  <p class="lead">Price, timeline and deliverables defined before we start. No hourly billing and no surprises.</p>
+ </div>
+</section>
+<figure class="band">{img('red-banda', 'Network patch panel with cables', '100vw', eager=False)}</figure>
+<section class="sec">
+ <div class="wrap g12 svp">
+  <nav class="toc" aria-label="Services" data-spy><p>On this page</p>{toc}<a href="#summary">Summary</a></nav>
+  <div class="svp-body">
+  {bloques}
+  </div>
+ </div>
+</section>
+<section class="sec bg-n" id="summary">
+ <div class="wrap">
+  {sh("Summary", "All services at a glance.")}
+  <div class="g12"><div style="grid-column:1/-1">
+   <div class="tbl-wrap"><table class="tbl"><thead><tr><th scope="col">Service</th><th scope="col">Timeline</th><th scope="col">Your team’s time</th></tr></thead><tbody>{rows}</tbody></table></div>
+   <p class="note" style="margin-top:28px"><b>What we do not do:</b> we do not certify that you “comply with DORA” (the regulated party is your client), we are not an ISO certification body and we do not draft contracts: a partner lawyer handles the legal side. <b>Who we do not work with:</b> financial entities as direct clients.</p>
+   <div class="btns" style="margin-top:28px"><a class="btn btn-o" href="/recursos/informe-de-muestra-diagnostico-dora.pdf" data-track="download_sample_report">See a sample report (PDF, in Spanish) {AR}</a></div>
+  </div></div>
+ </div>
+</section>
+"""
+    out += footer("en")
+    write("/en/services/index.html", out)
+
+def checklist_en():
+    L = "abcdefghi"
+    l2 = "".join(f"<li><i>({L[i]})</i><span>{esc(x)}</span></li>" for i, x in enumerate(E.ART30_2))
+    l3 = "".join(f"<li><i>({L[i]})</i><span>{esc(x)}</span></li>" for i, x in enumerate(E.ART30_3))
+    by = {a["slug"]: a for a in E.ARTICLES}
+    rel = [by[s] for s in ("critical-or-important-function", "dora-audit-rights", "dora-is-not-your-regulation")]
+    cards = "".join(post_card(a, i, "en") for i, a in enumerate(rel))
+    out = head("DORA Article 30 checklist for suppliers (free PDF) · Roura Consulting",
+               "The 15 clauses your financial client must include in your contract under DORA Article 30, explained for suppliers, with a 15-minute self-assessment. Free PDF.",
+               "/en/dora-article-30-checklist/", lang="en")
+    out += header("en/dora-article-30-checklist/", lang="en")
+    out += f"""<section class="ph">
+ <div class="wrap g12 ckh">
+  {crumbs([("Home", u("en/")), ("Resources", None), ("Article 30 checklist", None)], "en")}
+  <div class="ckh-t">
+   <p class="k">Free resource · 4-page PDF</p>
+   <h1 class="h1" style="margin-top:18px">DORA Article 30 checklist for suppliers</h1>
+   <p class="lead">The clauses your financial client has to put in your contract, explained from the supplier’s point of view, with what you should have ready for each one and a 15-minute self-assessment.</p>
+   <div class="btns" style="margin-top:32px"><a class="btn btn-u" href="/en/dora-article-30-checklist-suppliers.pdf" download data-track="download_checklist_en">Download PDF {AR}</a><a class="lk" href="/checklist-art-30-dora-proveedores.pdf" hreflang="es" data-track="download_checklist">Spanish version</a></div>
+  </div>
+  <div class="ckh-f">{img('checklist-en-p1', 'Cover of the DORA Article 30 checklist for suppliers', '(max-width: 1020px) 80vw, 30vw', 'pg', eager=True)}</div>
+ </div>
+</section>
+<section class="sec bg-n tight">
+ <div class="wrap">
+  {sh("What is included", "The 15 clauses, in two blocks.", lead="Nine go into any contract for ICT services. Six more if your service supports a critical or important function of your client.")}
+  <div class="cl2">
+   <div class="cl"><h2>Article 30(2) · In every ICT contract</h2><span class="k">9 clauses</span><ol>{l2}</ol></div>
+   <div class="cl"><h2>Article 30(3) · If you support critical or important functions</h2><span class="k">6 more clauses</span><ol>{l3}</ol></div>
+  </div>
+ </div>
+</section>
+<section class="sec" id="updates">
  <div class="wrap g12 news">
-  <div class="news-t"><p class="k">§9 · Next step</p><h2 class="h2" style="margin:16px 0 20px">Received a DORA questionnaire or annex?</h2><p class="lead">Tell us what you were asked for and the deadline. In 30 minutes you will know what to do first. Free, no strings attached.</p>
-   <ul class="why4" style="grid-template-columns:1fr;margin-top:40px"><li><b>Reply within 2 working days</b><span>Always from hola@rouraconsulting.es.</span></li><li><b>NDA from day one</b><span>Before we see anything of yours.</span></li></ul></div>
-  <div class="news-f form-wrap">
-   <form class="form" data-form="contacto" novalidate>
-    <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-    <div class="two"><div class="field"><label for="e-nombre">Name</label><input id="e-nombre" type="text" name="nombre" autocomplete="name" required></div><div class="field"><label for="e-email">Work email</label><input id="e-email" type="email" name="email" autocomplete="email" required></div></div>
-    <div class="field"><label for="e-empresa">Company</label><input id="e-empresa" type="text" name="empresa" autocomplete="organization" required></div>
-    <div class="field"><label for="e-mensaje">What did you receive, and when is it due?</label><textarea id="e-mensaje" name="mensaje" required></textarea></div>
-    <label class="check"><input type="checkbox" name="llamada" checked> <span>I would like a free 30-minute call.</span></label>
-    <label class="check"><input type="checkbox" name="privacidad" required> <span>I have read the <a href="{u('privacidad.html')}">privacy policy</a> (in Spanish).</span></label>
-    <div><button class="btn btn-w" type="submit">Send</button></div>
-    <p class="legal-mini">Controller: Josep Roura Fernández (Roura Consulting). Purpose: to answer your enquiry. Basis: your request. Processors: Zapier and Notion, which may process data in the US with safeguards. Rights: access, rectification, erasure and others at hola@rouraconsulting.es.</p>
-   </form>
-   <div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
+  <div class="news-t"><p class="k">DORA updates for suppliers</p><h2 class="h2" style="margin:16px 0 20px">We let you know when something changes that affects you.</h2><p class="lead">New technical standards, changes in what supervisors ask for and the updated checklist. At most one email a month, written for suppliers.</p></div>
+  <div class="news-f">{form_novedades("checklist", "en")}</div>
+ </div>
+</section>
+<section class="sec bg-n">
+ <div class="wrap">
+  {sh("Keep reading", "The clauses that take the most work.", more=f'<a class="lk" href="{u("en/blog/")}">All articles {AR}</a>')}
+  <div class="pgrid">{cards}</div>
+ </div>
+</section>
+"""
+    out += footer("en")
+    write("/en/dora-article-30-checklist/index.html", out)
+
+def about_en():
+    out = head("About · Roura Consulting, on the supplier’s side",
+               "Roura Consulting helps technology suppliers pass the DORA assessment of their financial clients. Who is behind it, how we work and who we work with.",
+               "/en/about/", lang="en")
+    out += header("en/about/", lang="en")
+    out += f"""<section class="ph">
+ <div class="wrap g12">
+  {crumbs([("Home", u("en/")), ("About", None)], "en")}
+  <h1 class="h1">On the supplier’s side<span style="color:var(--u)">.</span></h1>
+  <p class="lead">Financial entities have whole teams to assess their suppliers. Suppliers hardly ever have anyone to prepare. Roura Consulting exists to balance that table.</p>
+ </div>
+</section>
+<section class="cities" aria-label="Madrid and Barcelona">
+ <figure>{img('madrid', 'Metrópolis building in Madrid', '(max-width: 900px) 50vw, 42vw')}<figcaption>Madrid</figcaption></figure>
+ <figure>{img('barcelona', 'Modernist building in the Eixample, Barcelona', '(max-width: 900px) 50vw, 33vw')}<figcaption>Barcelona</figcaption></figure>
+ <div class="txt"><p class="big">From Madrid and Barcelona, for suppliers selling into the EU.</p><p>We work in English, Spanish and Catalan, with suppliers from any country that sell to EU financial entities.</p></div>
+</section>
+<section class="sec" id="who">
+ <div class="wrap">
+  {sh("Who is behind it", "Josep Roura")}
+  <div class="g12 who">
+   <div class="who-q">
+    <p class="lead" style="margin-bottom:34px">ICT third-party risk and DORA specialist, with experience assessing technology suppliers in the financial sector. BEng in Telecommunication Network Engineering (Universitat Pompeu Fabra).</p>
+    <blockquote><p>“From the inside I have seen what separates a due diligence that closes in two weeks from one that drags on for months. It is almost never the technology: it is <em>how you answer, what you evidence and what you propose.</em> That is what we bring to every supplier.”</p></blockquote>
+    <div class="btns" style="margin-top:34px"><a class="btn btn-o" href="{LINKEDIN}" rel="noopener">Follow us on LinkedIn {AR}</a></div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="sec bg-n">
+ <div class="wrap">
+  {sh("How we work", "Six commitments that do not change.")}
+  <div class="g12"><ol class="rules6" style="grid-column:1/-1">
+   <li><div><b>We never say you “comply with DORA”.</b><span>The regulated entity is your client. We prepare you to pass its assessment, with answers and evidence that hold up.</span></div></li>
+   <li><div><b>A fixed price before we start.</b><span>Scope, timeline and price in writing. If anything changes, we talk about it first, not on the invoice.</span></div></li>
+   <li><div><b>Public sources only.</b><span>All our material comes from the text of DORA, its technical standards, ISO 27001 and supervisors’ guidance. And we always say where each point comes from.</span></div></li>
+   <li><div><b>Confidentiality from day one.</b><span>We sign an NDA before we see anything of yours and work in your own secure workspace.</span></div></li>
+   <li><div><b>AI with judgement.</b><span>We use AI to deliver faster, only with enterprise tools that do not train on your data. A consultant reviews everything we deliver.</span></div></li>
+   <li><div><b>Neutral.</b><span>We do not sell platforms or take commissions. We work with Vanta, Drata, any other tool or none.</span></div></li>
+  </ol></div>
+ </div>
+</section>
+<section class="sec">
+ <div class="wrap">
+  {sh("Who we work with", "Technology suppliers that sell to financial entities.")}
+  <div class="g12 withw">
+   <div class="withw-t">
+    <ul class="dash"><li>B2B SaaS companies and technology providers for fintech, insurtech and regtech</li><li>MSPs, hosting and managed services</li><li>IT consultancies and software developers</li><li>Cybersecurity providers</li></ul>
+    <p class="note">Usually 10 to 250 people, with nobody dedicated to GRC. We work in English, Spanish and Catalan, from Madrid and Barcelona, with suppliers from any country that sell into the EU. <b>We do not work for financial entities.</b></p>
+   </div>
+   <figure class="withw-img">{img('equipo', 'A technology company’s team working with laptops', '(max-width: 900px) 100vw, 26vw')}</figure>
   </div>
  </div>
 </section>
 """
+    out += footer("en")
+    write("/en/about/index.html", out)
+
+def contact_en():
+    opt = lambda xs: '<option value="">Choose an option</option>' + "".join(f"<option>{esc(x)}</option>" for x in xs)
+    if B.BOOKING_URL:
+        reserva = f'<div class="card u"><p class="k">30 minutes, free</p><h3>Book directly</h3><p>Pick a slot that suits you for a 30-minute call.</p><a class="btn btn-w btn-sm" href="{B.BOOKING_URL}" data-track="click_booking">See free slots {AR}</a></div>'
+    else:
+        reserva = '<div class="card u"><p class="k">30 minutes, free</p><h3>Prefer a call?</h3><p>Tick “I would like a 30-minute call” in the form and we will suggest two time slots.</p></div>'
+    out = head("Contact · Roura Consulting", "Tell us what your financial client has asked you for and the deadline. We reply within 2 working days at most.", "/en/contact/", lang="en")
+    out += header("en/contact/", lang="en")
+    out += f"""<section class="ph">
+ <div class="wrap g12">
+  {crumbs([("Home", u("en/")), ("Contact", None)], "en")}
+  <h1 class="h1">Tell us what you have received<span style="color:var(--u)">.</span></h1>
+  <p class="lead">A questionnaire, an annex, a request for register data or an audit notice. With the deadline and little else, we can tell you where to start.</p>
+ </div>
+</section>
+<section class="sec tight" style="padding-top:0">
+ <div class="wrap g12 ct">
+  <div class="ct-f form-wrap" style="border-top:2px solid var(--t);padding-top:32px">
+   <form class="form" data-form="contacto" novalidate>
+    <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="two">
+     <div class="field"><label for="c-nombre">Name</label><input id="c-nombre" type="text" name="nombre" autocomplete="name" required></div>
+     <div class="field"><label for="c-email">Work email</label><input id="c-email" type="email" name="email" autocomplete="email" required></div>
+    </div>
+    <div class="two">
+     <div class="field"><label for="c-empresa">Company</label><input id="c-empresa" type="text" name="empresa" autocomplete="organization" required></div>
+     <div class="field"><label for="c-cargo">Role <span class="hint">(optional)</span></label><input id="c-cargo" type="text" name="cargo" autocomplete="organization-title"></div>
+    </div>
+    <div class="field"><label for="c-tipo">Your company is…</label><select id="c-tipo" name="tipo_empresa" required>{opt(E.TYPES)}</select></div>
+    <div class="two">
+     <div class="field"><label for="c-necesidad">What you need</label><select id="c-necesidad" name="necesidad" required>{opt(E.NEEDS)}</select></div>
+     <div class="field"><label for="c-plazo">Deadline</label><select id="c-plazo" name="plazo">{opt(E.DEADLINES)}</select></div>
+    </div>
+    <div class="field"><label for="c-mensaje">Tell us a bit more <span class="hint">(optional)</span></label><textarea id="c-mensaje" name="mensaje" placeholder="What you were sent, who your client is (type of entity, no name needed) and when they need it."></textarea></div>
+    <label class="check"><input type="checkbox" name="llamada"> <span>I would like a 30-minute call (free).</span></label>
+    <label class="check"><input type="checkbox" name="novedades"> <span>I would like to receive DORA updates for suppliers by email (at most once a month).</span></label>
+    <label class="check"><input type="checkbox" name="privacidad" required> <span>I have read the <a href="{u('en/privacy/')}">privacy policy</a>.</span></label>
+    <div><button class="btn btn-u" type="submit">Send</button></div>
+    <p class="legal-mini">{fix(E.LEGAL_MINI)}</p>
+   </form>
+   <div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
+  </div>
+  <aside class="ct-a">
+   {img('escribe', 'Person taking notes with a pen', '(max-width: 1020px) 100vw, 30vw')}
+   {reserva}
+   <div class="card"><h3>By email</h3><p><a class="lk" href="mailto:{EMAIL}">{EMAIL}</a><br>We reply within 2 working days at most.</p></div>
+   <div class="card"><h3>Confidentiality</h3><p>You do not need to tell us your client’s name. If we go ahead, we sign an NDA before we see any document.</p></div>
+  </aside>
+ </div>
+</section>
+"""
     out += footer("en", cta=False)
-    write("/en/index.html", out)
+    write("/en/contact/index.html", out)
+
+def blog_en():
+    A_EN = E.ARTICLES
+    ld = [{"@context": "https://schema.org", "@type": "Blog", "name": "Roura Consulting blog", "url": SITE + "/en/blog/", "inLanguage": "en",
+           "blogPost": [{"@type": "BlogPosting", "headline": a["title"], "url": f"{SITE}/en/blog/{a['slug']}/", "datePublished": a["date"]} for a in A_EN]}]
+    out = head("Blog · DORA for technology suppliers · Roura Consulting",
+               "Practical articles on DORA for suppliers selling to financial entities: questionnaires, Article 30, the register of information, audits and subcontracting.",
+               "/en/blog/", lang="en", jsonld=ld)
+    out += header("en/blog/", lang="en")
+    rest = "".join(post_card(a, i + 1, "en") for i, a in enumerate(A_EN[3:]))
+    out += f"""<section class="ph">
+ <div class="wrap g12">
+  {crumbs([("Home", u("en/")), ("Blog", None)], "en")}
+  <h1 class="h1">DORA, explained for suppliers<span style="color:var(--u)">.</span></h1>
+  <p class="lead">What your financial clients will really ask you for, with the sources linked and no unnecessary jargon.</p>
+ </div>
+</section>
+<section class="sec tight" style="padding-top:0">
+ <div class="wrap">
+  <div class="posts-f" style="border-top:2px solid var(--t);padding-top:32px">{post_feature(A_EN[0], lang="en")}{post_list(A_EN[1:3], desc=True, lang="en")}</div>
+  <div class="pgrid" style="margin-top:clamp(56px,7vw,96px)">{rest}</div>
+ </div>
+</section>
+<section class="sec bg-n" id="updates">
+ <div class="wrap g12 news">
+  <div class="news-t"><p class="k">Email updates</p><h2 class="h2" style="margin:16px 0 20px">One email a month, at most.</h2><p class="lead">When something comes out that changes your work with financial clients, we explain it in a five-minute read.</p></div>
+  <div class="news-f">{form_novedades("blog", "en")}</div>
+ </div>
+</section>
+"""
+    out += footer("en")
+    write("/en/blog/index.html", out)
+
+def article_en(a):
+    by = {x["slug"]: x for x in E.ARTICLES}
+    rel = "".join(post_card(by[s], i, "en") for i, s in enumerate(a["related"]) if s in by)
+    src = "".join(f'<li><a href="{x}" rel="noopener">{esc(t)}</a></li>' for t, x in a["sources"])
+    body = fix(a["body"].strip())
+    heads = []
+    def add_id(m):
+        txt = re.sub("<[^>]+>", "", m.group(1))
+        i = slug(txt); heads.append((i, txt))
+        return f'<h2 id="{i}">{m.group(1)}</h2>'
+    body = re.sub(r"<h2>(.*?)</h2>", add_id, body)
+    toc = "".join(f'<a href="#{i}">{esc(t)}</a>' for i, t in heads) + '<a href="#sources">Sources</a>'
+    if a["cta"] == "checklist":
+        cta_box = f'<div class="card u"><p class="k">Free</p><h3>Article 30 checklist</h3><p>The 15 clauses explained for suppliers, with a 15-minute self-assessment.</p><a class="btn btn-w btn-sm" href="/en/dora-article-30-checklist-suppliers.pdf" download data-track="download_checklist_en">Download PDF {AR}</a></div>'
+    else:
+        cta_box = f'<div class="card u"><p class="k">30 minutes, free</p><h3>Received any of this?</h3><p>Tell us what you were asked for and the deadline. You will know what to do first.</p><a class="btn btn-w btn-sm" href="{booking("en")}" data-track="click_booking">Book a call {AR}</a></div>'
+    ld = [{"@context": "https://schema.org", "@type": "BlogPosting", "headline": a["title"], "description": a["desc"], "datePublished": a["date"], "dateModified": a["date"],
+           "inLanguage": "en", "mainEntityOfPage": f"{SITE}/en/blog/{a['slug']}/", "image": SITE + "/assets/img/og-image-en.png",
+           "author": {"@type": "Person", "name": "Josep Roura Fernández", "url": SITE + "/en/about/"}, "publisher": {"@id": SITE + "/#org"}},
+          {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+              {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/en/"},
+              {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/en/blog/"},
+              {"@type": "ListItem", "position": 3, "name": a["card"], "item": f"{SITE}/en/blog/{a['slug']}/"}]}]
+    idx = E.ARTICLES.index(a)
+    out = head(f"{a['title']} · Roura Consulting", a["desc"], f"/en/blog/{a['slug']}/", lang="en", jsonld=ld, og_type="article")
+    out += header("en/blog/", lang="en", progress=True)
+    out += f"""<article>
+<header class="ah">
+ <div class="wrap g12">
+  {crumbs([("Home", u("en/")), ("Blog", u("en/blog/")), (a["category"], None)], "en")}
+  <p class="k" style="grid-column:1/-1">{esc(a['category'])}</p>
+  <h1>{esc(a['title'])}</h1>
+  <p class="lead">{esc(a['desc'])}</p>
+  <p class="by"><img src="/assets/img/favicon.svg" alt="" width="40" height="40"><span><b>Josep Roura</b> · {_meta(a, "en")}</span></p>
+ </div>
+</header>
+<div class="wrap"><div class="acv">{cover(a, idx)}</div></div>
+<div class="wrap g12 ab" data-read style="padding-top:clamp(48px,6vw,88px)">
+ <nav class="atoc" aria-label="In this article" data-spy><p>In this article</p>{toc}</nav>
+ <div class="prose">
+  {body}
+  <div class="sources" id="sources"><h2>Sources</h2><ol>{src}</ol></div>
+  <div class="author"><img src="/assets/img/favicon.svg" alt="" width="56" height="56"><p><b>Josep Roura</b> · Roura Consulting. ICT third-party risk and DORA specialist. This article is for information only and is not legal advice.</p></div>
+ </div>
+ <aside class="aside">
+  {cta_box}
+  <div class="card"><p class="k">DORA updates</p><h3>One email a month, at most</h3><p>Written for suppliers, only when something changes.</p><a class="lk" href="{u('en/blog/#updates')}">Sign up {AR}</a></div>
+ </aside>
+</div>
+</article>
+<section class="sec bg-n">
+ <div class="wrap">
+  {sh("Keep reading", "Related.", more=f'<a class="lk" href="{u("en/blog/")}">All articles {AR}</a>')}
+  <div class="pgrid two">{rel}</div>
+ </div>
+</section>
+"""
+    out += footer("en")
+    write(f"/en/blog/{a['slug']}/index.html", out)
+
+def legales_en():
+    for path, es_path, title, desc, body in E.LEGAL:
+        if path == "/en/legal-notice/":
+            lis = "".join(f'<li>{esc(t)}: <a href="{x}" rel="noopener">{esc(n)}</a></li>' for t, n, x in E.PHOTO_CREDITS)
+            body += f"""
+<h2 id="photos">7. Photographs</h2><p>The photographs on this site come from <a href="https://unsplash.com" rel="noopener">Unsplash</a> and are used under the <a href="https://unsplash.com/license" rel="noopener">Unsplash licence</a>, which allows commercial use. We have converted them to the brand colours. Photographers:</p><ul>{lis}</ul>"""
+        out = head(f"{title} · Roura Consulting", desc, path, lang="en", noindex=True)
+        out += header(lang="en")
+        out += f"""<section class="ph">
+ <div class="wrap g12">
+  {crumbs([("Home", u("en/")), (title, None)], "en")}
+  <h1 class="h1">{esc(title)}</h1>
+  <p class="k" style="grid-column:4/12">Last updated: {E.date_en(B.TODAY.isoformat())}</p>
+ </div>
+</section>
+<section class="sec tight" style="padding-top:0"><div class="wrap g12"><div class="legal">{fix(body)}</div></div></section>
+"""
+        out += footer("en", cta=False)
+        write(path + "index.html", out)
 
 # ---------------------------------------------------------------- legales
 CREDITOS = [
@@ -1155,13 +1535,18 @@ def legales():
     B.legales()
 
 def notfound():
-    out = head("Página no encontrada · Roura Consulting", "Esta página no existe.", "/404.html", noindex=True)
+    out = head("Página no encontrada · Page not found · Roura Consulting", "Esta página no existe. This page does not exist.", "/404.html", noindex=True)
     out += header()
     out += f"""<section class="sec nf"><div class="wrap">
  <p class="cif" aria-hidden="true">404</p>
  <h1 class="h2">Esta página no existe.</h1>
  <p class="lead" style="margin:18px 0 32px;max-width:40ch">Puede que el enlace esté mal escrito o que la hayamos movido.</p>
  <div class="btns"><a class="btn btn-u" href="{u()}">Ir al inicio {AR}</a><a class="lk" href="{u('blog/')}">Ver el blog</a></div>
+ <div lang="en" style="margin-top:56px;padding-top:28px;border-top:1px solid var(--rc)">
+  <p class="h2" style="font-size:clamp(1.4rem,2.4vw,2rem)">This page does not exist.</p>
+  <p class="lead" style="margin:14px 0 26px;max-width:40ch">The link may be mistyped, or we may have moved the page.</p>
+  <div class="btns"><a class="btn btn-o" href="{u('en/')}">Go to the English home {AR}</a><a class="lk" href="{u('en/blog/')}">See the blog</a></div>
+ </div>
 </div></section>
 """
     out += footer(cta=False)
@@ -1185,7 +1570,9 @@ def assets():
 def sitemap():
     if PREVIEW:
         return
-    urls = ["/", "/servicios/", "/checklist-art-30/", "/blog/", "/sobre/", "/contacto/", "/en/"] + [f"/blog/{a['slug']}/" for a in ARTICULOS]
+    urls = (["/", "/servicios/", "/checklist-art-30/", "/blog/", "/sobre/", "/contacto/"] + [f"/blog/{a['slug']}/" for a in ARTICULOS]
+            + ["/en/", "/en/services/", "/en/dora-article-30-checklist/", "/en/blog/", "/en/about/", "/en/contact/"]
+            + [f"/en/blog/{a['slug']}/" for a in E.ARTICLES])
     body = "".join(f"<url><loc>{SITE}{x}</loc><lastmod>{VER}</lastmod></url>\n" for x in urls)
     write("/sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n')
     write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
@@ -1200,10 +1587,21 @@ def feed():
 <rss version="2.0"><channel><title>Blog de Roura Consulting</title><link>{SITE}/blog/</link><description>DORA, explicado para proveedores tecnológicos.</description><language>es</language>
 {items}</channel></rss>
 """)
+    items = ""
+    for a in E.ARTICLES:
+        d = datetime.datetime.fromisoformat(a["date"] + "T09:00:00+01:00")
+        items += f"""<item><title>{esc(a['title'])}</title><link>{SITE}/en/blog/{a['slug']}/</link><guid>{SITE}/en/blog/{a['slug']}/</guid><pubDate>{d.strftime('%a, %d %b %Y %H:%M:%S +0100')}</pubDate><description>{esc(a['desc'])}</description></item>\n"""
+    write("/en/blog/feed.xml", f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Roura Consulting blog</title><link>{SITE}/en/blog/</link><description>DORA, explained for technology suppliers.</description><language>en</language>
+{items}</channel></rss>
+""")
 
 if __name__ == "__main__":
     assets(); home(); servicios(); checklist(); sobre(); contacto(); blog()
     for a in ARTICULOS:
         articulo(a)
-    english(); legales(); notfound(); sitemap()
+    english(); services_en(); checklist_en(); about_en(); contact_en(); blog_en()
+    for a in E.ARTICLES:
+        article_en(a)
+    legales(); legales_en(); notfound(); sitemap()
     print("Web generada en", OUT)
