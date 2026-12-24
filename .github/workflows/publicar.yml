@@ -1,0 +1,55 @@
+# Publica la web de rouraconsulting.es sin intervención:
+#  · cada mañana regenera la web con la fecha del día (hora de Madrid), así salen solos los artículos
+#    programados (los que tienen fecha futura en _fuente/articulos.py y _fuente/ingles.py);
+#  · y cada vez que se sube un cambio en _fuente/, regenera la web con ese cambio.
+# Si no hay nada nuevo, no hace nada. Si hay cambios, los sube como «github-actions[bot]» y GitHub Pages los publica.
+name: Publicar la web
+
+on:
+  schedule:
+    - cron: "5 6 * * *"     # 07:05 en Madrid en invierno (08:05 en verano)
+    - cron: "35 9 * * *"    # repaso, por si GitHub retrasa o se salta la primera ejecución
+  push:
+    branches: [main]
+    paths:
+      - "_fuente/**"
+      - ".github/workflows/publicar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publicar-web
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generar la web con la fecha de hoy (Madrid)
+        run: python3 _fuente/build.py
+
+      - name: Subir los cambios, si los hay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Nada nuevo que publicar."
+            exit 0
+          fi
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publicación automática $(TZ=Europe/Madrid date +%F)"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" > /dev/null \
+            || echo "No se pudo pedir la reconstrucción de Pages; GitHub la hará con el push."

@@ -12,7 +12,8 @@ a los tonos de la marca (créditos en el aviso legal, apartado 7).
 
 - `_fuente/contenido.py`: configuración (Google Analytics, webhook de formularios, enlace de reservas),
   servicios, preguntas frecuentes, cláusulas del art. 30 y textos legales.
-- `_fuente/articulos.py`: artículos del blog.
+- `_fuente/articulos.py`: artículos del blog. `_fuente/ingles.py`: la web en inglés, gemela de la castellana
+  página por página (también los artículos traducidos).
 - `_fuente/build.py`: plantillas de todas las páginas.
 - `_fuente/web/rc.css`: estilos. `rc.template.js`: menú, cookies y Google Analytics, formularios,
   índices, barra de lectura y dibujos al entrar en pantalla.
@@ -38,3 +39,16 @@ navegador no use la versión guardada.
 
 `_fuente/portal/` y `python3 _fuente/publica_portal.py` (ver la guía del portal). Usa las mismas
 fuentes que la web, desde `assets/rc/fonts/`.
+
+## Artículos programados y publicación automática
+
+- Cada artículo tiene `date`. El generador solo publica los que tienen fecha de hoy o anterior (hora de
+  Madrid): las páginas, el inicio, el blog, el sitemap, el feed y el selector ES/EN los ignoran hasta
+  ese día. Para ver cómo quedaría la web otro día: `python3 _fuente/build.py --hoy 2027-01-12`
+  (hazlo en una copia, porque escribe en la raíz).
+- `.github/workflows/publicar.yml` (GitHub Actions) regenera la web cada mañana a las 07:05 (Madrid) y
+  cada vez que se sube un cambio en `_fuente/`. Si hay cambios, los sube como `github-actions[bot]`.
+  Antes de trabajar en local, haz `git pull`: el robot puede haber subido una publicación.
+- Para añadir un artículo programado: un bloque en `articulos.py` y su gemelo en `ingles.py`
+  (mismo `date`, campo `es` con el slug castellano), su portada en `CV_COLOR` y `CV_SVG` de `build.py`,
+  y subir. Saldrá solo en su fecha.

@@ -18,11 +18,32 @@ ROOT = os.path.dirname(FUENTE)
 sys.path.insert(0, FUENTE)
 import contenido as B                  # noqa: E402
 import ingles as E                     # noqa: E402
-from articulos import ARTICULOS        # noqa: E402
+from articulos import ARTICULOS as TODOS_ES   # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="/")
-BASE = ap.parse_args().base
+ap.add_argument("--hoy", help="fecha AAAA-MM-DD para probar qué artículos programados estarían publicados ese día")
+ARGS = ap.parse_args()
+BASE = ARGS.base
+
+# Publicación programada: un artículo solo aparece en la web (páginas, listados, sitemap, feed y selector ES/EN)
+# a partir de su fecha, en hora de Madrid. GitHub Actions (.github/workflows/publicar.yml) regenera la web cada mañana.
+from zoneinfo import ZoneInfo         # noqa: E402
+HOY = datetime.date.fromisoformat(ARGS.hoy) if ARGS.hoy else datetime.datetime.now(ZoneInfo("Europe/Madrid")).date()
+def publicados(lista):
+    return sorted([a for a in lista if datetime.date.fromisoformat(a["date"]) <= HOY], key=lambda a: a["date"], reverse=True)
+ARTICULOS = publicados(TODOS_ES)
+E.ARTICLES = publicados(E.ARTICLES)
+def relacionados(a, lista, n=2):
+    """Los relacionados que ya estén publicados; si faltan, los más recientes."""
+    by = {x["slug"]: x for x in lista}
+    out = [by[s] for s in a["related"] if s in by]
+    for x in lista:
+        if len(out) >= n:
+            break
+        if x is not a and x not in out:
+            out.append(x)
+    return out[:n]
 if not BASE.endswith("/"):
     BASE += "/"
 PREVIEW = BASE != "/"
@@ -359,7 +380,12 @@ def form_novedades(origen, lang="es"):
 
 # Portadas: cada artículo tiene su color fijo y un pequeño diagrama que dibuja su cifra.
 CV_COLOR = {"dora-no-es-tu-reglamento": "", "funcion-esencial-o-importante": "t", "derechos-de-auditoria-dora": "n",
-            "subcontratistas-dora": "", "registro-de-informacion-datos-proveedor": "n", "proveedores-criticos-dora-2027": "t"}
+            "subcontratistas-dora": "", "registro-de-informacion-datos-proveedor": "n", "proveedores-criticos-dora-2027": "t",
+            "ataque-redsys-preguntas-a-proveedores": "t", "registro-de-informacion-2027-calendario": "n",
+            "responder-cuestionario-dora-proveedor": "", "incidentes-dora-plazos-proveedor": "t",
+            "iso-27001-soc-2-dora-diferencias": "n", "dora-dos-anos-proveedores": "",
+            "estrategia-de-salida-dora-proveedor": "t", "cyber-resilience-act-proveedores-banca": "n",
+            "ia-producto-banca-ai-act-dora": "", "caida-nube-riesgo-concentracion-dora": "t"}
 
 def _svg_vias():
     ys = (16, 56, 96, 136)
@@ -406,7 +432,78 @@ def _svg_criticos():
         s += f'<circle class="{"a" if i < 19 else "b"}" cx="{cx}" cy="{cy}" r="13"/>'
     return s
 
-CV_SVG = {"dora-no-es-tu-reglamento": _svg_vias, "funcion-esencial-o-importante": _svg_clausulas,
+def _svg_redsys():
+    # cronología: robo (27–30 nov), detección (30 nov), aviso de las redes (9 dic), anuncio (14 dic), Banco de España (16 dic)
+    s = '<path class="b" d="M6 96H234"/><rect class="a" x="6" y="88" width="38" height="16"/>'
+    for x, cls in ((44, "a"), (128, "b"), (176, "a"), (196, "b")):
+        s += f'<circle class="{cls}" cx="{x}" cy="96" r="6"/>'
+    return s + '<path class="l dash" d="M44 96V40H176V88"/><path class="l" d="M44 40H176"/>'
+
+def _svg_calendario():
+    s = ""
+    for i in range(12):
+        r, c = divmod(i, 4)
+        x, y = 12 + c * 56, 6 + r * 48
+        s += f'<rect class="{"a" if i in (2, 3) else "b"}" x="{x}" y="{y}" width="46" height="38"/>'
+    return s + '<path class="l" d="M12 140H58"/>'
+
+def _svg_cuestionario():
+    s = ""
+    for i in range(40):
+        r, c = divmod(i, 10)
+        x, y = 6 + c * 23.5, 10 + r * 34
+        s += f'<rect class="{"a" if (i * 7) % 10 < 7 else "b"}" x="{x:.1f}" y="{y}" width="17" height="24"/>'
+    return s
+
+def _svg_plazos():
+    s = '<path class="b" d="M6 20V140"/>'
+    for y, w in ((24, 20), (66, 84), (108, 226)):
+        s += f'<rect class="a" x="6" y="{y}" width="{w}" height="22"/>'
+    return s
+
+def _svg_conjuntos():
+    return '<circle class="b" cx="88" cy="75" r="62"/><circle class="a" cx="160" cy="75" r="62" opacity=".9"/><circle class="b" cx="88" cy="75" r="62"/>'
+
+def _svg_dos_anos():
+    s = ""
+    for i in range(24):
+        x = 6 + i * 9.6
+        h = 30 + (i * 37) % 70 if i >= 12 else 18 + (i * 23) % 40
+        s += f'<rect class="{"a" if i >= 12 else "b"}" x="{x:.1f}" y="{140 - h}" width="6" height="{h}"/>'
+    return s + '<path class="b dash" d="M121 10V140"/>'
+
+def _svg_salida():
+    s = '<rect class="b" x="6" y="30" width="110" height="90"/><rect class="a" x="22" y="58" width="34" height="34"/>'
+    return s + '<path class="l" d="M56 75H214M196 57L214 75L196 93"/><rect class="b dash" x="168" y="30" width="66" height="90"/>'
+
+def _svg_cra():
+    s = ""
+    for i, (w, cls) in enumerate(((50, "a"), (120, "a"), (228, "b"))):
+        s += f'<rect class="{cls}" x="6" y="{14 + i * 44}" width="{w}" height="30"/>'
+    return s
+
+def _svg_ia():
+    pts = [(20, 30), (20, 75), (20, 120), (120, 20), (120, 60), (120, 100), (120, 140), (220, 75)]
+    s = ""
+    for a_ in pts[:3]:
+        for b_ in pts[3:7]:
+            s += f'<path class="b" d="M{a_[0]} {a_[1]}L{b_[0]} {b_[1]}"/>'
+    for b_ in pts[3:7]:
+        s += f'<path class="l" d="M{b_[0]} {b_[1]}L220 75"/>'
+    return s + "".join(f'<circle class="a" cx="{x}" cy="{y}" r="7"/>' for x, y in pts)
+
+def _svg_nube():
+    s = ""
+    for i, x in enumerate((6, 86, 166)):
+        s += f'<rect class="{"b dash" if i == 1 else "a"}" x="{x}" y="40" width="68" height="68"/>'
+    return s + '<path class="l" d="M6 128H234"/>'
+
+CV_SVG = {"ataque-redsys-preguntas-a-proveedores": _svg_redsys, "registro-de-informacion-2027-calendario": _svg_calendario,
+          "responder-cuestionario-dora-proveedor": _svg_cuestionario, "incidentes-dora-plazos-proveedor": _svg_plazos,
+          "iso-27001-soc-2-dora-diferencias": _svg_conjuntos, "dora-dos-anos-proveedores": _svg_dos_anos,
+          "estrategia-de-salida-dora-proveedor": _svg_salida, "cyber-resilience-act-proveedores-banca": _svg_cra,
+          "ia-producto-banca-ai-act-dora": _svg_ia, "caida-nube-riesgo-concentracion-dora": _svg_nube,
+          "dora-no-es-tu-reglamento": _svg_vias, "funcion-esencial-o-importante": _svg_clausulas,
           "derechos-de-auditoria-dora": _svg_auditorias, "subcontratistas-dora": _svg_subcontratas,
           "registro-de-informacion-datos-proveedor": _svg_datos, "proveedores-criticos-dora-2027": _svg_criticos}
 
@@ -969,8 +1066,7 @@ def slug(t):
     return re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")[:60]
 
 def articulo(a):
-    by = {x["slug"]: x for x in ARTICULOS}
-    rel = "".join(post_card(by[s], i) for i, s in enumerate(a["related"]) if s in by)
+    rel = "".join(post_card(r, i) for i, r in enumerate(relacionados(a, ARTICULOS)))
     src = "".join(f'<li><a href="{x}" rel="noopener">{esc(t)}</a></li>' for t, x in a["sources"])
     body = fix(a["body"].strip())
     heads = []
@@ -1419,8 +1515,7 @@ def blog_en():
     write("/en/blog/index.html", out)
 
 def article_en(a):
-    by = {x["slug"]: x for x in E.ARTICLES}
-    rel = "".join(post_card(by[s], i, "en") for i, s in enumerate(a["related"]) if s in by)
+    rel = "".join(post_card(r, i, "en") for i, r in enumerate(relacionados(a, E.ARTICLES)))
     src = "".join(f'<li><a href="{x}" rel="noopener">{esc(t)}</a></li>' for t, x in a["sources"])
     body = fix(a["body"].strip())
     heads = []
@@ -1570,10 +1665,13 @@ def assets():
 def sitemap():
     if PREVIEW:
         return
-    urls = (["/", "/servicios/", "/checklist-art-30/", "/blog/", "/sobre/", "/contacto/"] + [f"/blog/{a['slug']}/" for a in ARTICULOS]
-            + ["/en/", "/en/services/", "/en/dora-article-30-checklist/", "/en/blog/", "/en/about/", "/en/contact/"]
-            + [f"/en/blog/{a['slug']}/" for a in E.ARTICLES])
-    body = "".join(f"<url><loc>{SITE}{x}</loc><lastmod>{VER}</lastmod></url>\n" for x in urls)
+    base = VER[:10]                                   # fecha de la última versión del diseño
+    nuevo = max([base] + [a["date"] for a in ARTICULOS])  # las portadas y el blog cambian con cada artículo
+    urls = ([("/", nuevo), ("/servicios/", base), ("/checklist-art-30/", base), ("/blog/", nuevo), ("/sobre/", base), ("/contacto/", base)]
+            + [(f"/blog/{a['slug']}/", max(base, a["date"])) for a in ARTICULOS]
+            + [("/en/", nuevo), ("/en/services/", base), ("/en/dora-article-30-checklist/", base), ("/en/blog/", nuevo), ("/en/about/", base), ("/en/contact/", base)]
+            + [(f"/en/blog/{a['slug']}/", max(base, a["date"])) for a in E.ARTICLES])
+    body = "".join(f"<url><loc>{SITE}{x}</loc><lastmod>{d}</lastmod></url>\n" for x, d in urls)
     write("/sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n')
     write("/robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     feed()
