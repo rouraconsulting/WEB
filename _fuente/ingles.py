@@ -11,6 +11,8 @@ def date_en(iso):
     d = datetime.date.fromisoformat(iso)
     return f"{d.day} {MONTHS[d.month-1]} {d.year}"
 
+LEGAL_NEWS = ("Controller: Josep Roura Fernández (Roura Consulting). Purpose: to send you the weekly email. Basis: your consent. "
+              "Processor: Supabase, with data held in the European Union. Rights and unsubscribing: hola@rouraconsulting.es.")
 LEGAL_MINI = ("Controller: Josep Roura Fernández (Roura Consulting). Purpose: to answer your enquiry and, only if you tick the box, to send you updates. "
               "Basis: your request and your consent. Processors: Zapier and Notion, which may process data in the US with safeguards. "
               "Rights: access, rectification, erasure and others at hola@rouraconsulting.es. More information in the <a href=\"/en/privacy/\">privacy policy</a>.")
@@ -751,7 +753,7 @@ LEGAL = [
 <h2>1. Data controller</h2>{HOLDER}
 <h2>2. What data we process and why</h2><ul>
 <li><b>Contact form and call bookings:</b> name, email, company, role, company type, what you need, deadline and the content of your message, to reply to you and prepare the call. Legal basis: your request and our legitimate interest in answering it (Art. 6(1)(b) and 6(1)(f) GDPR).</li>
-<li><b>Email updates:</b> name and email, to send you at most one email a month with DORA updates for suppliers. Legal basis: your consent (Art. 6(1)(a) GDPR and Art. 21 LSSI-CE), which you can withdraw at any time by replying to any email or writing to hola@rouraconsulting.es.</li>
+<li><b>Email updates:</b> your email, to send you at most one email a week about DORA for suppliers. We also keep the date and wording of your consent, the language and the page or campaign you signed up from, so that we can prove it and know which content is useful. Legal basis: your consent (Art. 6(1)(a) GDPR and Art. 21 LSSI-CE), which you can withdraw at any time by replying to any email or writing to hola@rouraconsulting.es.</li>
 <li><b>Clients:</b> business contact details of the people involved in an engagement, to provide the service and invoice. Legal basis: performance of the contract and legal obligations (Art. 6(1)(b) and 6(1)(c) GDPR).</li>
 <li><b>Client portal:</b> name, email, role, answers, documents and messages shared in an engagement, the contact person at their financial clients if they provide one, and a log of access, deliveries, downloads and approvals, to provide the service and protect the information. Access is by invitation only. Legal basis: performance of the contract and legitimate interest in security (Art. 6(1)(b) and 6(1)(f) GDPR).</li>
 <li><b>Business contacts:</b> public professional profile data (name, role, company) for communications about our services, where the law allows it and with the option to object in every communication. Legal basis: legitimate interest (Art. 6(1)(f) GDPR).</li>
@@ -764,7 +766,7 @@ LEGAL = [
 <li><b>Cal.com:</b> call bookings.</li>
 <li><b>Google Analytics (Google Ireland Limited):</b> web analytics, only with your consent.</li>
 <li><b>GitHub:</b> hosting of this website.</li>
-<li><b>Supabase:</b> database, access and files of the client portal, hosted in the European Union (Paris).</li>
+<li><b>Supabase:</b> database, access and files of the client portal, and weekly email sign-ups, hosted in the European Union (Paris).</li>
 <li>An accounting firm, once engaged, for bookkeeping and invoicing.</li></ul>
 <p>Some of these providers may process data outside the European Economic Area, in particular in the United States. In that case, the transfer relies on an adequacy decision of the European Commission (such as the EU-US Data Privacy Framework) or on standard contractual clauses.</p>
 <h2>5. Your rights</h2><p>You can exercise your rights of access, rectification, erasure, objection, restriction of processing and portability, and withdraw your consent, by writing to <a href="mailto:hola@rouraconsulting.es">hola@rouraconsulting.es</a>. If you believe we have not handled your request properly, you can complain to the Spanish Data Protection Agency (<a href="https://www.aepd.es">www.aepd.es</a>).</p>

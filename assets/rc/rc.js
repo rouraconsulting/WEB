@@ -1,7 +1,7 @@
 /* Roura Consulting · web. Lo genera _fuente/build.py (la configuración está en _fuente/contenido.py). */
 (function () {
   "use strict";
-  var CONFIG = {"ga": "G-7KHDB3LSTW", "endpoint": ""};
+  var CONFIG = {"ga": "G-7KHDB3LSTW", "altas": "https://nkwtmxppztvunrphwnpx.supabase.co/rest/v1/rpc/alta_novedades", "altas_key": "sb_publishable_DAOQTLYNxgG2OiHoo9Y0ZQ_k9hnYSXj", "endpoint": ""};
   var lang = document.documentElement.lang === "en" ? "en" : "es";
   var T = {
     es: {
@@ -9,10 +9,11 @@
       ok_contact_h: "Recibido. Gracias.",
       ok_contact_p: "Te responderemos en un máximo de 2 días laborables desde hola@rouraconsulting.es. Si es urgente, escribe directamente a ese correo.",
       ok_news_h: "Apuntado.",
-      ok_news_p: "Te escribiremos solo cuando haya algo que de verdad cambie tu trabajo con clientes financieros. Puedes darte de baja en cualquier momento.",
+      ok_news_p: "Recibirás como mucho un correo a la semana. Mientras tanto, llévate la checklist del art. 30:",
       mail_h: "Se ha abierto tu correo.",
       mail_p: "Revisa el mensaje que hemos preparado y pulsa enviar. Si no se ha abierto, escríbenos a hola@rouraconsulting.es.",
       subj_contact: "Contacto desde la web",
+      gift: "Descargar la checklist (PDF)", gift_url: "/checklist-art-30-dora-proveedores.pdf",
       subj_news: "Alta en las novedades DORA",
       menu: "Menú", close: "Cerrar",
       labels: { nombre: "Nombre", email: "Email", empresa: "Empresa", cargo: "Cargo", tipo_empresa: "Tipo de empresa", necesidad: "Qué necesitas", plazo: "Plazo", mensaje: "Mensaje", llamada: "Quiere llamada de 30 min", novedades: "Quiere recibir novedades", privacidad: "Acepta la política de privacidad" }
@@ -22,10 +23,11 @@
       ok_contact_h: "Received. Thank you.",
       ok_contact_p: "We will reply within 2 working days from hola@rouraconsulting.es. If it is urgent, email that address directly.",
       ok_news_h: "You're in.",
-      ok_news_p: "We will only write when something actually changes your work with financial clients. You can unsubscribe at any time.",
+      ok_news_p: "You will get one email a week at most. In the meantime, take the Article 30 checklist:",
       mail_h: "Your email app has opened.",
       mail_p: "Check the message we prepared and press send. If nothing opened, write to hola@rouraconsulting.es.",
       subj_contact: "Website enquiry",
+      gift: "Get the checklist", gift_url: "/en/dora-article-30-checklist/",
       subj_news: "DORA updates sign-up",
       menu: "Menu", close: "Close",
       labels: { nombre: "Name", email: "Email", empresa: "Company", cargo: "Role", tipo_empresa: "Company type", necesidad: "What you need", plazo: "Deadline", mensaje: "Message", llamada: "Wants a 30-min call", novedades: "Wants updates", privacidad: "Accepts the privacy policy" }
@@ -162,7 +164,7 @@
     if (t) track(t.getAttribute("data-track"), { link_url: t.href || "", page_path: location.pathname });
   });
 
-  /* Formularios: se guardan en Notion (vía Zapier) o, si aún no hay conexión, abren el correo */
+  /* Formularios: las altas al correo semanal van a Supabase; el contacto, a Notion (vía Zapier) o, si aún no hay conexión, abre el correo */
   var params = new URLSearchParams(location.search);
   document.querySelectorAll("form[data-form]").forEach(function (form) {
     var kind = form.getAttribute("data-form");
@@ -195,6 +197,33 @@
         var subject = (kind === "novedades" ? T.subj_news : T.subj_contact) + (data.empresa ? " · " + data.empresa : "");
         location.href = "mailto:hola@rouraconsulting.es?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\n"));
         finish(T.mail_h, T.mail_p);
+      }
+      if (kind === "novedades" && CONFIG.altas) {
+        if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = T.sending; }
+        var utm = ["utm_source", "utm_medium", "utm_campaign", "utm_content"].map(function (k) { return params.get(k) || ""; });
+        fetch(CONFIG.altas, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: CONFIG.altas_key },
+          body: JSON.stringify({
+            p_email: data.email, p_idioma: lang, p_origen: data.origen || "", p_pagina: location.pathname,
+            p_campana: utm.join("") ? utm.join("|") : null,
+            p_consentimiento: form.querySelector("input[name=novedades]").parentNode.textContent.trim()
+          })
+        }).then(function (r) {
+          if (!r.ok) throw new Error(r.status);
+          track("generate_lead", { form_type: kind, form_origin: data.origen || "" });
+          finish(okH, okP);
+          if (msg) {
+            var g = document.createElement("a");
+            g.className = "lk"; g.href = T.gift_url; g.textContent = T.gift;
+            g.addEventListener("click", function () { track("download_checklist", { page_path: location.pathname }); });
+            msg.appendChild(g);
+          }
+        }).catch(function () {
+          if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label; }
+          viaEmail();
+        });
+        return;
       }
       track("generate_lead", { form_type: kind });
       if (!CONFIG.endpoint) { viaEmail(); return; }

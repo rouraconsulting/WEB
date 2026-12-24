@@ -48,7 +48,7 @@ if not BASE.endswith("/"):
     BASE += "/"
 PREVIEW = BASE != "/"
 OUT = os.path.join(ROOT, BASE.strip("/")) if PREVIEW else ROOT
-VER = "2026-12-24b"
+VER = "2026-12-24c"
 A = BASE + "assets/rc/"
 SITE, EMAIL, LINKEDIN = B.SITE, B.EMAIL, B.LINKEDIN
 esc = html.escape
@@ -346,37 +346,38 @@ def crumbs(items, lang="es"):
 
 # ---------------------------------------------------------------- piezas compartidas
 def form_novedades(origen, lang="es"):
+    """Alta al correo semanal: solo pide el email. Se guarda en Supabase (función alta_novedades)."""
     if lang == "en":
-        return f"""<div class="form-wrap">
-<form class="form" data-form="novedades" novalidate>
- <input type="hidden" name="origen" value="{esc(origen)}">
- <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
- <div class="two">
-  <div class="field"><label for="n-nombre-{origen}">Name</label><input id="n-nombre-{origen}" type="text" name="nombre" autocomplete="name" required></div>
-  <div class="field"><label for="n-email-{origen}">Work email</label><input id="n-email-{origen}" type="email" name="email" autocomplete="email" required></div>
- </div>
- <label class="check"><input type="checkbox" name="novedades" required> <span>I would like to receive DORA updates for suppliers by email (at most once a month). I can unsubscribe at any time.</span></label>
- <label class="check"><input type="checkbox" name="privacidad" required> <span>I have read the <a href="{u('en/privacy/')}">privacy policy</a>.</span></label>
- <div><button class="btn btn-u" type="submit">Sign me up</button></div>
- <p class="legal-mini">{fix(E.LEGAL_MINI)}</p>
-</form>
-<div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
-</div>"""
+        t = dict(hp="Leave empty", email="Work email", btn="Sign me up", mini=fix(E.LEGAL_NEWS),
+                 ok=f'I would like to receive the weekly DORA email for suppliers (one a week at most) and I have read the <a href="{u("en/privacy/")}">privacy policy</a>. I can unsubscribe at any time.')
+    else:
+        t = dict(hp="No rellenar", email="Email de trabajo", btn="Apúntame", mini=fix(B.LEGAL_NEWS),
+                 ok=f'Quiero recibir el correo semanal de DORA para proveedores (como mucho uno a la semana) y he leído la <a href="{u("privacidad.html")}">política de privacidad</a>. Puedo darme de baja cuando quiera.')
     return f"""<div class="form-wrap">
 <form class="form" data-form="novedades" novalidate>
  <input type="hidden" name="origen" value="{esc(origen)}">
- <div class="hp" aria-hidden="true"><label>No rellenar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
- <div class="two">
-  <div class="field"><label for="n-nombre-{origen}">Nombre</label><input id="n-nombre-{origen}" type="text" name="nombre" autocomplete="name" required></div>
-  <div class="field"><label for="n-email-{origen}">Email de trabajo</label><input id="n-email-{origen}" type="email" name="email" autocomplete="email" required></div>
- </div>
- <label class="check"><input type="checkbox" name="novedades" required> <span>Quiero recibir por email las novedades DORA para proveedores (como mucho una vez al mes). Puedo darme de baja cuando quiera.</span></label>
- <label class="check"><input type="checkbox" name="privacidad" required> <span>He leído la <a href="{u('privacidad.html')}">política de privacidad</a>.</span></label>
- <div><button class="btn btn-u" type="submit">Apúntame</button></div>
- <p class="legal-mini">{fix(B.LEGAL_MINI)}</p>
+ <div class="hp" aria-hidden="true"><label>{t['hp']} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+ <div class="field"><label for="n-email-{origen}">{t['email']}</label><input id="n-email-{origen}" type="email" name="email" autocomplete="email" required></div>
+ <label class="check"><input type="checkbox" name="novedades" required> <span>{t['ok']}</span></label>
+ <div><button class="btn btn-u" type="submit">{t['btn']}</button></div>
+ <p class="legal-mini">{t['mini']}</p>
 </form>
 <div class="form-msg" role="status" aria-live="polite"><h3></h3><p></p></div>
 </div>"""
+
+def bloque_novedades(lang="es"):
+    """Alta al final de cada artículo, cuando el lector ya sabe si le sirve."""
+    if lang == "en":
+        k, h, p = "Weekly email", "Next week’s article, in your inbox.", "One email a week with what your financial clients will ask for and how to answer it. Written for suppliers, sources included."
+    else:
+        k, h, p = "Correo semanal", "El próximo artículo, en tu correo.", "Un correo a la semana con lo que te van a pedir tus clientes financieros y cómo contestarlo. Escrito para proveedores y con las fuentes."
+    return f"""<section class="sec" id="{'updates' if lang == 'en' else 'novedades'}">
+ <div class="wrap g12 news">
+  <div class="news-t"><p class="k">{k}</p><h2 class="h2" style="margin:16px 0 20px">{h}</h2><p class="lead">{p}</p></div>
+  <div class="news-f">{form_novedades("article" if lang == "en" else "articulo", lang)}</div>
+ </div>
+</section>
+"""
 
 # Portadas: cada artículo tiene su color fijo y un pequeño diagrama que dibuja su cifra.
 CV_COLOR = {"dora-no-es-tu-reglamento": "", "funcion-esencial-o-importante": "t", "derechos-de-auditoria-dora": "n",
@@ -1009,7 +1010,7 @@ def contacto():
     </div>
     <div class="field"><label for="c-mensaje">Cuéntanos un poco más <span class="hint">(opcional)</span></label><textarea id="c-mensaje" name="mensaje" placeholder="Qué te han enviado, quién es tu cliente (tipo de entidad, no hace falta el nombre) y para cuándo lo necesitan."></textarea></div>
     <label class="check"><input type="checkbox" name="llamada"> <span>Quiero una llamada de 30 minutos (gratis).</span></label>
-    <label class="check"><input type="checkbox" name="novedades"> <span>Quiero recibir por email las novedades DORA para proveedores (como mucho una vez al mes).</span></label>
+    <label class="check"><input type="checkbox" name="novedades"> <span>Quiero recibir por email las novedades DORA para proveedores (como mucho un correo a la semana).</span></label>
     <label class="check"><input type="checkbox" name="privacidad" required> <span>He leído la <a href="{u('privacidad.html')}">política de privacidad</a>.</span></label>
     <div><button class="btn btn-u" type="submit">Enviar</button></div>
     <p class="legal-mini">{fix(B.LEGAL_MINI)}</p>
@@ -1052,7 +1053,7 @@ def blog():
 </section>
 <section class="sec bg-n" id="novedades">
  <div class="wrap g12 news">
-  <div class="news-t"><p class="k">Novedades por email</p><h2 class="h2" style="margin:16px 0 20px">Un email al mes, como mucho.</h2><p class="lead">Cuando salga algo que cambie tu trabajo con clientes financieros, te lo contamos en cinco minutos de lectura.</p></div>
+  <div class="news-t"><p class="k">Novedades por email</p><h2 class="h2" style="margin:16px 0 20px">Un correo a la semana.</h2><p class="lead">Lo que te van a pedir tus clientes financieros y cómo contestarlo, en cinco minutos de lectura.</p></div>
   <div class="news-f">{form_novedades("blog")}</div>
  </div>
 </section>
@@ -1110,11 +1111,11 @@ def articulo(a):
  </div>
  <aside class="aside">
   {cta_box}
-  <div class="card"><p class="k">Novedades DORA</p><h3>Un email al mes, como mucho</h3><p>Escrito para proveedores, solo cuando algo cambia.</p><a class="lk" href="{u('blog/#novedades')}">Apúntate {AR}</a></div>
+  <div class="card"><p class="k">Novedades DORA</p><h3>Un correo a la semana</h3><p>Lo que te van a pedir y cómo contestarlo.</p><a class="lk" href="#novedades">Apúntate {AR}</a></div>
  </aside>
 </div>
 </article>
-<section class="sec bg-n">
+{bloque_novedades()}<section class="sec bg-n">
  <div class="wrap">
   {sh("Sigue leyendo", "Relacionado.", more=f'<a class="lk" href="{u("blog/")}">Todos los artículos {AR}</a>')}
   <div class="pgrid two">{rel}</div>
@@ -1463,7 +1464,7 @@ def contact_en():
     </div>
     <div class="field"><label for="c-mensaje">Tell us a bit more <span class="hint">(optional)</span></label><textarea id="c-mensaje" name="mensaje" placeholder="What you were sent, who your client is (type of entity, no name needed) and when they need it."></textarea></div>
     <label class="check"><input type="checkbox" name="llamada"> <span>I would like a 30-minute call (free).</span></label>
-    <label class="check"><input type="checkbox" name="novedades"> <span>I would like to receive DORA updates for suppliers by email (at most once a month).</span></label>
+    <label class="check"><input type="checkbox" name="novedades"> <span>I would like to receive DORA updates for suppliers by email (one email a week at most).</span></label>
     <label class="check"><input type="checkbox" name="privacidad" required> <span>I have read the <a href="{u('en/privacy/')}">privacy policy</a>.</span></label>
     <div><button class="btn btn-u" type="submit">Send</button></div>
     <p class="legal-mini">{fix(E.LEGAL_MINI)}</p>
@@ -1506,7 +1507,7 @@ def blog_en():
 </section>
 <section class="sec bg-n" id="updates">
  <div class="wrap g12 news">
-  <div class="news-t"><p class="k">Email updates</p><h2 class="h2" style="margin:16px 0 20px">One email a month, at most.</h2><p class="lead">When something comes out that changes your work with financial clients, we explain it in a five-minute read.</p></div>
+  <div class="news-t"><p class="k">Email updates</p><h2 class="h2" style="margin:16px 0 20px">One email a week.</h2><p class="lead">What your financial clients will ask you for and how to answer it, in a five-minute read.</p></div>
   <div class="news-f">{form_novedades("blog", "en")}</div>
  </div>
 </section>
@@ -1559,11 +1560,11 @@ def article_en(a):
  </div>
  <aside class="aside">
   {cta_box}
-  <div class="card"><p class="k">DORA updates</p><h3>One email a month, at most</h3><p>Written for suppliers, only when something changes.</p><a class="lk" href="{u('en/blog/#updates')}">Sign up {AR}</a></div>
+  <div class="card"><p class="k">DORA updates</p><h3>One email a week</h3><p>What you will be asked for and how to answer it.</p><a class="lk" href="#updates">Sign up {AR}</a></div>
  </aside>
 </div>
 </article>
-<section class="sec bg-n">
+{bloque_novedades("en")}<section class="sec bg-n">
  <div class="wrap">
   {sh("Keep reading", "Related.", more=f'<a class="lk" href="{u("en/blog/")}">All articles {AR}</a>')}
   <div class="pgrid two">{rel}</div>

@@ -8,6 +8,8 @@ import datetime, os
 # ---------------------------------------------------------------- configuración
 CONFIG = {
     "ga": "G-7KHDB3LSTW",   # Google Analytics 4 (solo se carga si el visitante acepta)
+    "altas": "https://nkwtmxppztvunrphwnpx.supabase.co/rest/v1/rpc/alta_novedades",  # altas al correo semanal (Supabase, París)
+    "altas_key": "sb_publishable_DAOQTLYNxgG2OiHoo9Y0ZQ_k9hnYSXj",                    # clave pública: solo permite dar de alta
     "endpoint": "",         # URL del webhook de Zapier que guarda los formularios en Notion
 }
 BOOKING_URL = ""            # enlace de Cal.com; vacío = el botón lleva al formulario de contacto
@@ -25,6 +27,9 @@ def fecha_es(iso):
 LEGAL_MINI = ("Responsable: Josep Roura Fernández (Roura Consulting). Finalidad: responder a tu consulta y, solo si lo marcas, enviarte novedades. "
               "Base: tu solicitud y tu consentimiento. Encargados: Zapier y Notion, que pueden tratar datos en EE. UU. con garantías. "
               "Derechos: acceso, rectificación, supresión y otros en hola@rouraconsulting.es. Más información en la <a href=\"/privacidad.html\">política de privacidad</a>.")
+
+LEGAL_NEWS = ("Responsable: Josep Roura Fernández (Roura Consulting). Finalidad: enviarte el correo semanal. Base: tu consentimiento. "
+              "Encargado: Supabase, con los datos en la Unión Europea. Derechos y baja en hola@rouraconsulting.es.")
 
 FAQ = [
     ("¿DORA se aplica a mi empresa?", "DORA obliga a las entidades financieras, pero estas tienen que trasladar a sus proveedores TIC requisitos contractuales y de control. Si tu cliente es una entidad financiera de la UE, te lo pedirán igualmente."),
@@ -102,7 +107,7 @@ def legales():
 <h2>1. Responsable del tratamiento</h2>{TITULAR}
 <h2>2. Qué datos tratamos y para qué</h2><ul>
 <li><b>Formulario de contacto y reservas de llamada:</b> nombre, correo, empresa, cargo, tipo de empresa, qué necesitas, plazo y el contenido de tu mensaje, para responderte y preparar la llamada. Base jurídica: tu solicitud y nuestro interés legítimo en atenderla (art. 6.1.b y 6.1.f RGPD).</li>
-<li><b>Novedades por email:</b> nombre y correo, para enviarte como mucho un email al mes con novedades sobre DORA para proveedores. Base jurídica: tu consentimiento (art. 6.1.a RGPD y art. 21 LSSI-CE), que puedes retirar en cualquier momento respondiendo a cualquier email o escribiendo a hola@rouraconsulting.es.</li>
+<li><b>Novedades por email:</b> tu correo, para enviarte como mucho un correo a la semana sobre DORA para proveedores. Guardamos también la fecha y el texto de tu consentimiento, el idioma y la página o campaña desde la que te apuntas, para poder demostrarlo y saber qué contenidos son útiles. Base jurídica: tu consentimiento (art. 6.1.a RGPD y art. 21 LSSI-CE), que puedes retirar en cualquier momento respondiendo a cualquier email o escribiendo a hola@rouraconsulting.es.</li>
 <li><b>Clientes:</b> datos de contacto profesional de las personas que intervienen en un encargo, para prestar el servicio y facturar. Base jurídica: ejecución del contrato y obligaciones legales (art. 6.1.b y 6.1.c RGPD).</li>
 <li><b>Portal de clientes:</b> nombre, correo, cargo, respuestas, documentos y mensajes que se comparten en un encargo, persona de contacto en sus clientes financieros si la indican, y registro de accesos, entregas, descargas y aprobaciones, para prestar el servicio y proteger la información. Solo se accede por invitación. Base jurídica: ejecución del contrato e interés legítimo en la seguridad (art. 6.1.b y 6.1.f RGPD).</li>
 <li><b>Contactos profesionales:</b> datos públicos de perfil profesional (nombre, cargo, empresa) para comunicaciones relacionadas con nuestros servicios, siempre que la normativa lo permita y con opción de oposición en cada comunicación. Base jurídica: interés legítimo (art. 6.1.f RGPD).</li>
@@ -115,7 +120,7 @@ def legales():
 <li><b>Cal.com:</b> reserva de llamadas.</li>
 <li><b>Google Analytics (Google Ireland Limited):</b> analítica web, solo con tu consentimiento.</li>
 <li><b>GitHub:</b> alojamiento de esta web.</li>
-<li><b>Supabase:</b> base de datos, acceso y archivos del portal de clientes, alojados en la Unión Europea (París).</li>
+<li><b>Supabase:</b> base de datos, acceso y archivos del portal de clientes, y altas al correo semanal, alojados en la Unión Europea (París).</li>
 <li>Una gestoría, cuando se contrate, para la contabilidad y la facturación.</li></ul>
 <p>Algunos de estos proveedores pueden tratar datos fuera del Espacio Económico Europeo, en particular en Estados Unidos. En ese caso, la transferencia se ampara en una decisión de adecuación de la Comisión Europea (como el Marco de Privacidad de Datos UE-EE. UU.) o en cláusulas contractuales tipo.</p>
 <h2>5. Tus derechos</h2><p>Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, y retirar tu consentimiento, escribiendo a <a href="mailto:hola@rouraconsulting.es">hola@rouraconsulting.es</a>. Si consideras que no hemos atendido correctamente tu solicitud, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es">www.aepd.es</a>).</p>

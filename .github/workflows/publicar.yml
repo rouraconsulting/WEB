@@ -8,6 +8,7 @@ name: Publicar la web
 on:
   schedule:
     - cron: "5 6 * * *"     # 07:05 en Madrid en invierno (08:05 en verano)
+    - cron: "35 7 * * *"    # repaso 1
     - cron: "35 9 * * *"    # repaso, por si GitHub retrasa o se salta la primera ejecución
   push:
     branches: [main]
