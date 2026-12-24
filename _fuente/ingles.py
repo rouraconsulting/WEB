@@ -342,7 +342,7 @@ ARTICLES = [
         "related": ["dora-incident-reporting-deadlines-supplier", "dora-audit-rights"],
         "sources": [ELPAIS_REDSYS, XATAKA_REDSYS, ELDIARIO_REDSYS, THINKBIG_REDSYS, BDE_REDSYS, DORA],
         "body": """
-<p>On 14 December, Redsys, the platform that processes card payments for practically every bank in Spain, acknowledged a cyberattack on its e-commerce payment gateway. According to the company, it detected and neutralised the attack on 30 November, on Cyber Monday, and around 500,000 cards were affected. Other press reports put the figure as high as three million.</p>
+<p>On 14 December, Redsys, the platform that processes card payments for practically every bank in Spain, acknowledged a cyberattack on its e-commerce payment gateway. According to the company, it detected and neutralised the attack on 30 November, on Cyber Monday, and around 500,000 cards may have been affected. Other press reports put the figure as high as three million.</p>
 <p>This article is not about how it happened: the investigation is still open and no technical report has been published. It is about what an incident like this changes in the relationship between a bank and all its technology suppliers, starting with you.</p>
 
 <h2>What is known, with dates</h2>

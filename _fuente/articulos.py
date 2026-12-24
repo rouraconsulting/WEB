@@ -309,7 +309,7 @@ ARTICULOS = [
         "related": ["incidentes-dora-plazos-proveedor", "derechos-de-auditoria-dora"],
         "sources": [ELPAIS_REDSYS, XATAKA_REDSYS, ELDIARIO_REDSYS, THINKBIG_REDSYS, BDE_REDSYS, DORA],
         "body": """
-<p>El 14 de diciembre, Redsys, la plataforma que procesa los pagos con tarjeta de la práctica totalidad de los bancos españoles, reconoció un ciberataque en su pasarela de comercio electrónico. Según la compañía, lo detectó y lo neutralizó el 30 de noviembre, en pleno Cyber Monday, y afectó a unas 500.000 tarjetas. Otras informaciones de prensa elevan la cifra hasta tres millones.</p>
+<p>El 14 de diciembre, Redsys, la plataforma que procesa los pagos con tarjeta de la práctica totalidad de los bancos españoles, reconoció un ciberataque en su pasarela de comercio electrónico. Según la compañía, lo detectó y lo neutralizó el 30 de noviembre, en pleno Cyber Monday, y unas 500.000 tarjetas pudieron verse afectadas. Otras informaciones de prensa elevan la cifra hasta tres millones.</p>
 <p>Este artículo no va de cómo ocurrió: la investigación sigue abierta y no hay un informe técnico público. Va de lo que un incidente así cambia en la relación entre un banco y todos sus proveedores tecnológicos, empezando por el tuyo.</p>
 
 <h2>Lo que se sabe, con fecha</h2>
